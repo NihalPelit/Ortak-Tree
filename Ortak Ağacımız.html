@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ortak Ağacımız</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F7F5EF;--card:#FFFDF8;--text:#303D35;--muted:#879087;--border:#E8E4DA;--forest:#355C48;--rose:#8A5A6B;--bot:#78977A;--fresh:#A7BE9B;--light:#C8D8BA;--dry:#A77D58;--ochre:#C6A276;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c231f;--card:#252e29;--text:#e6eae4;--muted:#9aa59b;--border:#38443d;--fresh:#8fae86;--light:#a9c29a;--forest:#8fae86;--rose:#D9A3B4}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;line-height:1.5}
+main{max-width:520px;margin:0 auto;padding:24px 16px 40px}@media (min-width:900px){main{max-width:1080px;padding:32px 32px 56px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:start}.treecol{max-width:640px;width:100%;margin:0 auto}.side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}.side .panel{margin-top:0}}
+h1{font-family:Lora,Georgia,serif;font-weight:500;font-size:28px;margin:0 0 6px;color:var(--rose)}
+p.sub{margin:0 0 16px;color:var(--muted);font-size:15px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:8px}
+svg{width:100%;height:auto;display:block}
+.leaf{cursor:pointer;outline:none}
+.leaf .shape{transition:fill 1.6s ease,stroke 1.6s ease}
+.leaf.green .shape{fill:var(--tone,var(--fresh))}
+.leaf.green.alt .shape{opacity:.82}
+.leaf.bud .shape{fill:rgba(255,255,255,.03);stroke:#F1ECDD;stroke-opacity:.32;stroke-width:1;stroke-dasharray:3 2.5}
+.leaf.dried .shape{fill:var(--dry);stroke:var(--ochre);stroke-width:1.4}.ct{transform-box:fill-box;transform-origin:50% 100%;transition:transform 1.6s ease}.leaf.dried .ct{transform:scale(.88,.92) skewX(-9deg)}.dc,.dv{opacity:0;transition:opacity 1.6s ease;pointer-events:none}.dc{fill:#6F4C34}.dv{stroke:#5A3E2D;stroke-width:.7;stroke-linecap:round}.leaf.dried .dc{opacity:.55}.leaf.dried .dv{opacity:.9}
+.leaf.mine.green .shape{stroke:var(--forest);stroke-width:1.2}
+.leaf:focus-visible .shape{stroke:var(--text);stroke-width:2}
+.sway{animation:sway 5s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+.leaf.dried .sway{animation-duration:7s}
+.leaf .shape{transform-box:fill-box;transform-origin:50% 100%}
+.leaf.pop .shape{animation:pop 1.4s ease}
+@keyframes pop{40%{transform:scale(1.25)}}
+.branch{stroke-dasharray:var(--len);filter:drop-shadow(0 0 1.2px rgba(230,200,170,.55))}
+.branch.grow{animation:grow 1.4s ease-out both}
+@keyframes grow{from{stroke-dashoffset:var(--len)}}
+.legend{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:14px 0 4px;font-size:13px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend i{width:11px;height:16px;border-radius:70% 0 70% 0;transform:rotate(-20deg);display:inline-block}
+.panel{margin-top:16px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:18px}
+.panel h2{font-family:Lora,Georgia,serif;font-weight:500;font-size:19px;margin:0 0 6px;color:var(--rose)}
+.panel p{margin:0 0 12px;font-size:14px;color:var(--muted)}
+.ask{background:var(--bg);border-radius:14px;padding:14px;margin-bottom:12px}
+.ask b{display:block;font-family:Lora,Georgia,serif;font-weight:500;font-size:17px;color:var(--text);margin-bottom:2px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);min-height:46px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.days button{padding:0;min-height:44px;font-size:13px;flex:none}
+.days button[aria-pressed=true]{background:var(--forest);border-color:var(--forest);color:#fff}
+@media (prefers-color-scheme:dark){.days button[aria-pressed=true],button.primary{color:#13201a}}
+.cloud{animation:drift 40s ease-in-out infinite alternate}@keyframes drift{from{transform:translateX(-18px)}to{transform:translateX(18px)}}.conf{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9}.conf i{position:absolute;top:-20px;border-radius:50% 0 50% 0;opacity:.9;animation:fall linear forwards}@keyframes fall{to{transform:translate(var(--dx),105vh) rotate(540deg);opacity:.5}}.danger{color:#C0564D;border-color:#C0564D}button.dfill{background:#B4443C;border-color:#B4443C;color:#fff}.fruit{filter:drop-shadow(0 0 3px rgba(233,180,196,.55))}#tree{border-radius:14px}.bird{cursor:pointer;outline:none}.bsway{transform-box:fill-box;transform-origin:50% 100%}.bird.arrive .bsway{animation:arr 1.3s ease-out both}.bird.leaving .bsway{animation:lv .9s ease-in both}@keyframes arr{from{opacity:0;transform:translate(0,-34px)}}@keyframes lv{to{opacity:0;transform:translate(10px,-40px)}}.sws{display:flex;flex-wrap:wrap;gap:10px}.sw{flex:none;width:44px;height:44px;min-height:44px;border-radius:50%;padding:0;border:3px solid transparent}.sw[aria-pressed=true]{border-color:var(--forest)}.fruit.born{animation:fruit 1.2s ease both;transform-box:fill-box;transform-origin:50% 50%}@keyframes fruit{from{opacity:0;transform:scale(.3)}}.scrim{position:fixed;inset:0;background:rgba(30,40,34,.45);display:none;align-items:flex-end;justify-content:center;padding:16px;z-index:5}
+.scrim.open{display:flex}
+.sheet{background:var(--card);border:1px solid var(--border);border-radius:22px;max-width:420px;width:100%;padding:22px;animation:up .25s ease}
+@keyframes up{from{transform:translateY(16px);opacity:0}}
+.sheet h2{font-family:Lora,Georgia,serif;font-weight:500;font-size:21px;margin:0 0 8px;color:var(--forest)}
+.sheet p{margin:0 0 14px;font-size:15px}
+.meta{font-size:13px;color:var(--muted);background:var(--bg);border-radius:12px;padding:10px 12px;margin-bottom:14px}
+.row{display:flex;gap:10px;margin-top:10px}
+button{font:inherit;font-weight:500;border-radius:14px;padding:12px 14px;min-height:48px;cursor:pointer;flex:1;border:1px solid var(--border);background:transparent;color:var(--text)}
+button.primary{background:var(--forest);border-color:var(--forest);color:#fff}
+button:disabled{opacity:.5}
+.err{color:var(--dry);font-size:14px;margin:0 0 10px}
+.demo{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}
+.demo button{font-size:13px;min-height:40px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.sway,.leaf.pop .shape,.branch.grow,.fruit.born,.cloud,.bird.arrive .bsway,.bird.leaving .bsway,.sheet{animation:none}.leaf .shape,.ct,.dc,.dv{transition:none}}
+</style></head><body><main>
+<h1>Ortak Ağacımız <svg viewBox="0 0 24 24" aria-hidden="true" style="width:22px;height:22px;display:inline-block;vertical-align:-2px;margin-left:4px;fill:currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></h1>
+<p class="sub">Herkesin ağaçta kendi dalı var. Dalın uzunluğu kaza borcuna göre belirlenir. Oruç tuttukça yapraklar yeşerir.</p>
+<div class="layout"><div class="treecol"><div class="card"><svg id="tree" viewBox="0 0 400 560" role="group" aria-label="Ortak topluluk ağacı"></svg></div>
+<div class="legend"><span><i style="background:var(--card);border:1px dashed var(--bot)"></i>Bekleyen gün</span><span><i style="background:var(--fresh)"></i>Tamamlandı</span><span><i style="background:var(--dry)"></i>Yeniden açmayı bekliyor</span></div>
+</div><div class="side"><div class="panel" id="panel"></div>
+<div class="demo"><button id="next">Demo: 1 gün ileri</button><button id="addOther">Demo: yeni üye</button><button id="gift">Demo: bana kuş gelsin</button><button id="reset">Sıfırla</button></div>
+</div></div></main>
+<div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<script>
+const NS="http://www.w3.org/2000/svg",svg=document.getElementById("tree"),$=id=>document.getElementById(id);
+let s=11;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+const mk=(t,a={},p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+const MAXB=40,MAXN=24,NAMES=["Ayşe","Mehmet","Zeynep","Ali","Elif","Yusuf","Hatice","Emre","Selin","Burak"];
+const TONES=[["Adaçayı","#A7BE9B"],["Nane","#B5D1B4"],["Zeytin","#B3BD8A"],["Yosun","#8FAE86"],["Çam","#78977A"],["Orman","#4F7F61"],["Koyu çam","#3C6850"]];let selTone=0;
+const swHTML=c=>`<div class="sws" id="sw">${TONES.map((t,i)=>`<button class="sw" data-i="${i}" style="background:${t[1]}" aria-label="${t[0]}" aria-pressed="${i==c}"></button>`).join("")}</div>`;
+const bindSw=cb=>document.querySelectorAll("#sw .sw").forEach(b=>b.onclick=()=>cb(+b.dataset.i));
+const DN=[["Pzt",1],["Sal",2],["Çar",3],["Per",4],["Cum",5],["Cmt",6],["Paz",0]],FULL=["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
+const NOW=new Date(),dateOf=n=>new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()+n);
+const fmt=n=>dateOf(n).toLocaleDateString("tr",{day:"numeric",month:"long"});
+const fmtL=n=>dateOf(n).toLocaleDateString("tr",{day:"numeric",month:"long",weekday:"long"});
+const wd=n=>dateOf(n).getDay();const planFor=(m,n)=>m.from!=null&&n<m.from?m.old:m.days;
+let st,fx={};
+const leaf=()=>({status:"bud",date:null,note:null,qada:null});
+const mkM=(name,mine,debt,days)=>({id:"m"+Math.floor(rnd()*1e9)+st.members.length,name,mine,days,debt,tone:mine?selTone:Math.floor(rnd()*TONES.length),leaves:Array.from({length:debt},leaf),last:st.off-1,ans:{}});
+const seed=()=>{s=11;st={off:0,members:[]};[0,1,2].forEach(i=>{const n=4+Math.floor(rnd()*7),m=mkM(NAMES[i],false,n,[]);m.leaves.forEach(l=>{const r=rnd();l.status=r<.55?"green":r<.7?"dried":"bud"});st.members.push(m)})};
+try{const v=localStorage.getItem("tree-v3");if(v)st=JSON.parse(v)}catch(e){}
+if(!st)seed();
+const save=()=>{try{localStorage.setItem("tree-v3",JSON.stringify(st))}catch(e){}};
+const me=()=>st.members.find(m=>m.mine);
+const firstBud=m=>m.leaves.findIndex(l=>l.status=="bud");
+// time awareness: every planned day that has passed without an answer dries one leaf
+// sounds: synthesized with WebAudio (no files), played only after a user gesture
+let AC=null,sndOn=true;try{sndOn=localStorage.getItem("snd")!=="0"}catch(e){}
+function ctx(){if(!sndOn)return null;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=="running"){if(navigator.userActivation&&!navigator.userActivation.isActive)return null;AC.resume()}return AC}catch(e){return null}}
+function chime(){const c=ctx();if(!c)return;const t=c.currentTime;[523.25,659.25,783.99,1046.5].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain(),s=t+i*.11;o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.12,s+.02);g.gain.exponentialRampToValueAtTime(.0008,s+1.1);o.connect(g);g.connect(c.destination);o.start(s);o.stop(s+1.2)})}
+function rustle(){const c=ctx();if(!c)return;const len=Math.floor(c.sampleRate*.7),b=c.createBuffer(1,len,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++){const env=Math.pow(1-i/len,2);d[i]=(Math.random()*2-1)*env*(Math.random()<.08?1:.25)}
+ const s=c.createBufferSource();s.buffer=b;const f=c.createBiquadFilter();f.type="bandpass";f.frequency.value=3200;f.Q.value=.7;const g=c.createGain();g.gain.value=.5;s.connect(f);f.connect(g);g.connect(c.destination);s.start()}
+const HEART='<svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;display:inline-block;vertical-align:-2px;fill:var(--rose)"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+function flower(p,s){const g=mk("g",{transform:`scale(${s})`},p);for(let i=0;i<6;i++)mk("ellipse",{cx:0,cy:-8,rx:4.6,ry:8,fill:i%2?"#D98AA3":"#E9B4C4",transform:`rotate(${i*60})`,opacity:.95},g);mk("circle",{r:4.2,fill:"#E3B04B"},g);for(let i=0;i<6;i++)mk("circle",{cx:Math.cos(i*1.047)*2.2,cy:Math.sin(i*1.047)*2.2,r:.9,fill:"#B8862B"},g);return g}
+function celebrate(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const box=document.createElement("div");box.className="conf";const cols=["#D9A3B4","#A7BE9B","#C6A276","#E8C9D2","#8FAE86"];
+ for(let i=0;i<34;i++){const e=document.createElement("i");e.style.cssText=`left:${Math.random()*100}%;background:${cols[i%5]};animation-delay:${(Math.random()*.6).toFixed(2)}s;animation-duration:${(2+Math.random()*1.6).toFixed(2)}s;width:${6+Math.random()*6}px;height:${8+Math.random()*8}px;--dx:${(Math.random()*120-60).toFixed(0)}px`;box.appendChild(e)}
+ document.body.appendChild(box);setTimeout(()=>box.remove(),4200)}
+// add more kaza days: same branch if total stays within MAXN; a finished branch folds into a pomegranate and restarts
+function moreForm(m){const tot=m.leaves.length,room=MAXN-tot,done=m.leaves.every(l=>l.status=="green");
+ show(`<h2>Yeniden hedef ekle</h2><p>Daha fazla kazan varsa kaç gün eklemek istediğini yaz.</p><label for="mn">Eklenecek kaza günü</label><input id="mn" type="number" min="1" inputmode="numeric" placeholder="Örn. 5"><div id="e"></div><div class="row"><button id="no">Vazgeç</button><button class="primary" id="ok">Ekle</button></div>`);
+ $("no").onclick=close;$("ok").onclick=async e=>{const a=Math.floor(+$("mn").value);
+  if(!(a>=1))return $("e").innerHTML='<p class="err">En az 1 gün gir.</p>';
+  if(tot+a>MAXN&&done&&a<=MAXN){show(`<h2>Dalın yenilenecek</h2><p>Bu hedefle toplam ${MAXN} günü aşıyor. Dalındaki yapraklar bir çiçeğe dönüşecek ve aynı daldan yeni yapraklarla devam edeceksin. Onaylıyor musun?</p><div id="e"></div><div class="row"><button id="no">Vazgeç</button><button class="primary" id="yes2">Onaylıyorum</button></div>`);$("no").onclick=close;$("yes2").onclick=async b=>{b.target.disabled=true;try{await new Promise((res,rej)=>setTimeout(()=>{if(!m.mine)return rej(new Error("denied"));m.archive=m.archive||[];m.archive.push(m.leaves);m.rounds=(m.rounds||0)+1;m.leaves=[];for(let i=0;i<a;i++)m.leaves.push(leaf());save();res()},400))}catch(err){$("e").innerHTML='<p class="err">Kaydedilemedi. Dalın değişmedi, lütfen tekrar dene.</p>';b.target.disabled=false;return}close();render()};return}
+  if(tot+a>MAXN&&(!done||a>MAXN))return $("e").innerHTML='<p class="err">'+(done?"Bir seferde en fazla "+MAXN+" gün ekleyebilirsin.":"Dalında "+Math.max(0,room)+" günlük yer var. Fazlasını mevcut hedeflerini tamamlayınca ekleyebilirsin.")+'</p>';
+  e.target.disabled=true;
+  try{await new Promise((res,rej)=>setTimeout(()=>{if(!m.mine)return rej(new Error("denied"));
+   if(tot+a>MAXN){m.archive=m.archive||[];m.archive.push(m.leaves);m.rounds=(m.rounds||0)+1;m.leaves=[]}
+   for(let i=0;i<a;i++)m.leaves.push(leaf());save();res()},400))}catch(err){$("e").innerHTML='<p class="err">Kaydedilemedi. Lütfen tekrar dene.</p>';e.target.disabled=false;return}
+  close();render()}}
+const gen=n=>{const l=n.toLocaleLowerCase("tr"),V="aıoueiiöü";let v="i";for(let i=l.length-1;i>=0;i--)if(V.includes(l[i])){v="aı".includes(l[i])?"ı":"ei".includes(l[i])?"i":"ou".includes(l[i])?"u":"ü";break}
+ return n+"'"+(V.includes(l[l.length-1])?"n":"")+v+"n"};
+function sync(){const m=me();if(!m)return;let dryN=0;
+ for(let n=m.last+1;n<st.off;n++){m.last=n;if(!planFor(m,n).includes(wd(n))||m.ans[n])continue;
+  const k=firstBud(m);if(k<0)continue;const l=m.leaves[k];fx[m.id+k]="bud";l.status="dried";l.date=n;l.note="Planlanan gün: "+fmtL(n);dryN++}
+ save()}
+// render
+function render(){sync();svg.innerHTML="";const nM=st.members.length,ex=Math.max(0,(nM-1)*34-364),tt=Math.min(300,482-(nM-1)*34-25);svg.setAttribute("viewBox",`0 ${-ex} 400 ${560+ex}`);
+ const hr=18,night=false,P=night?{t:"#1F2B44",b:"#44546E",h:"#4E6A57",h2:"#5E7A66",sun:"#EDEBDD"}:hr<8?{t:"#B9CFE3",b:"#F6DDC8",h:"#8FAE86",h2:"#A7BE9B",sun:"#F6D79A"}:hr<17?{t:"#B7D8EA",b:"#EAF4EF",h:"#8FAE86",h2:"#A7BE9B",sun:"#FBEFC0"}:{t:"#2B2A4C",b:"#8A5A6B",h:"#4A6B55",h2:"#5B7C64",sun:"#E9A97A"};
+ const df=mk("defs"),gr=mk("linearGradient",{id:"sky",x1:0,y1:0,x2:0,y2:1},df);mk("stop",{offset:0,"stop-color":P.t},gr);mk("stop",{offset:1,"stop-color":P.b},gr);
+ mk("rect",{x:0,y:-ex,width:400,height:560+ex,fill:"url(#sky)"});
+ mk("circle",{cx:330,cy:-ex+70,r:night?15:20,fill:P.sun,opacity:.9});
+ for(let i=0;i<14;i++)mk("circle",{cx:(i*53+17)%400,cy:-ex+10+(i*37)%200,r:.9,fill:"#fff",opacity:.8});
+ [].forEach(([x,y,s,d])=>{const c=mk("g",{class:"cloud",style:`animation-delay:${d}s`});[[0,0,34,12],[-22,5,22,9],[24,5,24,9]].forEach(([dx,dy,rx,ry])=>mk("ellipse",{cx:x+dx*s,cy:y+dy*s,rx:rx*s,ry:ry*s,fill:"#D9C7E0",opacity:.28},c))});
+ mk("path",{d:"M0 520 Q110 498 220 515 T400 508 L400 560 L0 560Z",fill:P.h2});mk("path",{d:"M0 538 Q120 516 230 534 T400 528 L400 560 L0 560Z",fill:P.h});
+ mk("path",{d:`M186 528 C194 470 196 ${(528+tt)/2} 199 ${tt} L205 ${tt} C206 ${(528+tt)/2} 208 470 216 528Z`,fill:"#583C2B",stroke:"#B08A68","stroke-opacity":.45,"stroke-width":1.2});if(!nM)mk("text",{x:200,y:250,"text-anchor":"middle","font-size":14,fill:"#879087"}).textContent="Ağaç ilk dalını bekliyor";
+ st.members.forEach((m,bi)=>{const side=bi%2?1:-1,y=482-bi*34,N=m.leaves.length,len=Math.min(150,55+N*5),dy=len*.42;
+  const bp=mk("path",{d:`M200 ${y} C${200+side*len*.35} ${y-4} ${200+side*len*.7} ${y-dy*.4} ${200+side*len} ${y-dy}`,fill:"none",stroke:"#583C2B","stroke-width":Math.max(2.6,4.6-bi*.08),"stroke-linecap":"round",class:"branch"+(fx["b"+m.id]?" grow":"")});
+  const L=bp.getTotalLength();bp.style.setProperty("--len",L);
+  const sc=N>14?.62:N>9?.78:.92;
+  m.leaves.forEach((lf,k)=>{const t=(k+1)/(N+.4),pt=bp.getPointAtLength(L*Math.min(t,.99)),q=bp.getPointAtLength(Math.min(L,L*t+2));
+   const ang=Math.atan2(q.y-pt.y,q.x-pt.x)*180/Math.PI,sd=k%2?1:-1,r=((k*37+bi*17)%20)-10;
+   const key=m.id+k,old=fx[key];
+   const g=mk("g",{class:"leaf "+(old||lf.status)+(m.mine?" mine":"")+((k+bi)%3==0?" alt":""),tabindex:0,role:"button",style:`--tone:${TONES[m.tone||0][1]}`,transform:`translate(${pt.x} ${pt.y}) rotate(${ang+90+sd*(48+r)}) scale(${sc*(.9+((k+bi)%3)*.1)})`});
+   const w=mk("g",{class:"sway",style:`animation-delay:-${((k*1.3+bi)%5).toFixed(1)}s`},g);
+   const ct=mk("g",{class:"ct"},w);mk("path",{class:"shape",d:"M0 0 C9 -7 9 -22 0 -32 C-9 -22 -9 -7 0 0Z"},ct);mk("path",{class:"dc",d:"M0 -3 C4 -8 4 -19 0 -26 C-4 -19 -4 -8 0 -3Z"},ct);mk("path",{class:"dv",d:"M0 -1 L0.6 -27 M0 -9 L-4 -14 M0.3 -15 L4 -20 M0.4 -20 L-3 -24",fill:"none"},ct);
+   g.setAttribute("aria-label",(m.mine?"Senin yaprağın: ":"Bir üyenin yaprağı: ")+lbl(lf.status));
+   g.onclick=()=>open(m,k,g);g.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();open(m,k,g)}};
+   if(old)requestAnimationFrame(()=>requestAnimationFrame(()=>{g.setAttribute("class","leaf "+lf.status+(m.mine?" mine":"")+((k+bi)%3==0?" alt":"")+" pop");setTimeout(()=>g.classList.remove("pop"),1500)}))});if(N&&m.leaves.every(l=>l.status=="green")){const e=bp.getPointAtLength(L),pg=mk("g",{transform:`translate(${e.x} ${e.y+6})`,role:"img","aria-label":"Bu dalın borcu tamamlandı"}),pi=mk("g",{class:"fruit"+(fx["p"+m.id]?" born":"")},pg);flower(pi,.95)}for(let r=0;r<Math.min(m.rounds||0,5);r++){const pp=bp.getPointAtLength(L*(.1+r*.06));flower(mk("g",{transform:`translate(${pp.x} ${pp.y+9})`}),.5)}drawBirds(m,bp,L,side);});
+ fx={};panel()}
+const lbl=x=>x=="green"?"tamamlandı":x=="dried"?"yeniden açmayı bekliyor":"bekleyen gün";
+// panel
+let sel=[];
+function panel(){const p=$("panel"),m=me();
+ if(!m){p.innerHTML=`<h2>Ağaca katıl</h2><p>Bilgilerini gir, ağaçta sana ait bir dal çıksın.</p><label for="nm">Adın (zorunlu)</label><input id="nm" placeholder="Adın" maxlength="24" autocomplete="given-name"><label for="db">Kaç gün kaza orucun var? (en fazla ${MAXN})</label><input id="db" type="number" min="1" max="${MAXN}" placeholder="Örn. 8" inputmode="numeric"><label>Haftada hangi günler oruç tutacaksın?</label><div class="days" id="dd">${DN.map(([a,v])=>`<button data-v="${v}" aria-pressed="${sel.includes(v)}">${a}</button>`).join("")}</div><label>Yaprak rengin</label>${swHTML(selTone)}<div class="row"><button class="primary" id="join">Dalımı oluştur</button></div><div id="je"></div>`;
+  bindSw(i=>{selTone=i;document.querySelectorAll("#sw .sw").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.i==i))});p.querySelectorAll("#dd button").forEach(b=>b.onclick=()=>{const v=+b.dataset.v;sel=sel.includes(v)?sel.filter(x=>x!=v):[...sel,v];b.setAttribute("aria-pressed",sel.includes(v))});
+  $("join").onclick=()=>{const d=Math.floor(+$("db").value);if(!(d>=1))return $("je").innerHTML='<p class="err">Kaza gün sayı en az 1 olmalı.</p>';if(d>MAXN)return $("je").innerHTML='<p class="err">En fazla '+MAXN+' gün girebilirsin. Fazlasını sonra Yeniden hedef ekle ile ekleyebilirsin.</p>';if(!sel.length)return $("je").innerHTML='<p class="err">En az bir gün seç.</p>';
+   if(st.members.length>=MAXB)return;const nmv=$("nm").value.trim();if(!nmv)return $("je").innerHTML='<p class="err">Adını yazman gerekiyor.</p>';const mm=mkM(nmv.charAt(0).toLocaleUpperCase("tr")+nmv.slice(1),true,d,[...sel]);st.members.push(mm);fx["b"+mm.id]=1;save();render()};return}
+ const left=m.leaves.filter(l=>l.status!="green").length,names=[...m.days].sort((a,b)=>((a+6)%7)-((b+6)%7)).map(d=>FULL[d]).join(", ");
+ let ask="";
+ if(left==0)ask=`<div class="ask"><b>Maşallah, kazaların tamamlandı inşallah ${HEART}</b>Dalındaki tüm yapraklar yeşil.</div>`;
+ else if(planFor(m,st.off).includes(wd(st.off))&&!m.ans[st.off]&&firstBud(m)>=0)ask=`<div class="ask"><b>Bugünkü orucunu tuttun mu?</b>${fmtL(st.off)}<div class="row"><button class="primary" id="yes">Evet, tuttum</button><button id="no">Henüz değil</button></div><div class="row"><button id="off">Bugün özel günüm</button></div><div id="pe"></div></div>`;
+ else{let n=st.off+1;while(!planFor(m,n).includes(wd(n)))n++;ask=`<div class="ask"><b>${m.ans[st.off]=="off"?"Bugüne özel yaprak kurumayacak":m.ans[st.off]=="extra"?"Ekstra orucun kaydedildi":planFor(m,st.off).includes(wd(st.off))&&m.ans[st.off]?"Bugünkü orucun kaydedildi":"Bugün planlı oruç günün değil"}</b>Sıradaki oruç günün: ${fmtL(n)}${!planFor(m,st.off).includes(wd(st.off))&&!m.ans[st.off]&&firstBud(m)>=0?'<div class="row"><button id="extra">Bugün yine de tuttum</button></div><div id="pe"></div>':""}</div>`}
+ p.innerHTML=`<h2>${esc(gen(m.name))} Dalı</h2><p>Bu bölüm yalnızca sana görünür. Bugün ${fmtL(st.off)}.</p>${ask}<div class="meta">Kalan kaza günü: ${left}<br>Planın: ${names}<br>Planlı bir günü işaretlemeden geçirirsen o günün yaprağı kurur, sonra Kaza ile yeniden yeşerir.</div><label>Yaprak rengin</label>${swHTML(m.tone||0)}${birdBox(m)}<div class="row"><button id="plan">Haftalık hedefi değiştir</button><button id="snd">${sndOn?"Ses: açık":"Ses: kapalı"}</button></div><div class="row"><button id="more">Yeniden hedef ekle</button></div>`;bindSw(i=>{m.tone=i;save();render()});bindBird();if($("plan"))$("plan").onclick=()=>planForm(m);if($("more"))$("more").onclick=()=>moreForm(m);if($("snd"))$("snd").onclick=()=>{sndOn=!sndOn;try{localStorage.setItem("snd",sndOn?"1":"0")}catch(e){}if(sndOn)chime();panel()};
+ if($("extra"))$("extra").onclick=async e=>{e.target.disabled=true;const k=firstBud(m);try{await fakeExtra(m,k)}catch(err){$("pe").innerHTML='<p class="err">Kaydedilemedi. Lütfen tekrar dene.</p>';e.target.disabled=false;return}fx[m.id+k]="bud";if(m.leaves.every(l=>l.status=="green")){fx["p"+m.id]=1;celebrate()}chime();render()};
+ if($("off"))$("off").onclick=async e=>{e.target.disabled=true;try{await fakeOff(m,st.off)}catch(err){$("pe").innerHTML='<p class="err">Kaydedilemedi. Lütfen tekrar dene.</p>';e.target.disabled=false;return}render()};
+ if($("yes"))$("yes").onclick=async e=>{e.target.disabled=true;const k=firstBud(m);
+  try{await fakeFast(m,k)}catch(err){$("pe").innerHTML='<p class="err">Kaydedilemedi. Lütfen tekrar dene.</p>';e.target.disabled=false;return}
+  fx[m.id+k]="bud";if(m.leaves.every(l=>l.status=="green")){fx["p"+m.id]=1;celebrate()}chime();render()}}
+// stand-in for RLS-protected writes (owner only)
+const fakeFast=(m,k)=>new Promise((res,rej)=>setTimeout(()=>{if(!m.mine||k<0)return rej(new Error("denied"));
+ const l=m.leaves[k];l.status="green";l.date=st.off;l.note="Tutuldu: "+fmt(st.off);m.ans[st.off]=true;save();res()},400));
+const fakeExtra=(m,k)=>new Promise((res,rej)=>setTimeout(()=>{if(!m.mine||k<0)return rej(new Error("denied"));const l=m.leaves[k];l.status="green";l.date=st.off;l.note="Ekstra gün: "+fmt(st.off);m.ans[st.off]="extra";save();res()},400));
+const fakeOff=(m,n)=>new Promise((res,rej)=>setTimeout(()=>{if(!m.mine)return rej(new Error("denied"));m.ans[n]="off";save();res()},300));
+const fakeKaza=(m,k)=>new Promise((res,rej)=>setTimeout(()=>{const l=m.leaves[k];if(!m.mine||l.status!="dried")return rej(new Error("denied"));
+ l.status="green";l.qada=fmt(st.off);save();res()},500));
+// modal
+// birds: one per day, sent anonymously to a chosen branch; owner reads the note, then it flies away
+const BCOL=[["Gül","#D98FA0"],["Lavanta","#B7A1D3"],["Şeftali","#F0B392"],["Pudra","#EBC0CA"]];let pick=false,draft=null;
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const birdBox=m=>pick?`<div class="ask" style="margin-top:12px"><b>Kuşu hangi dala göndereceksin?</b>Ağaçta başka bir üyenin yaprağına dokun.<div class="row"><button id="cp">Vazgeç</button></div></div>`:`<div class="row"><button id="bird" ${m.lastBird===st.off?"disabled":""}>${m.lastBird===st.off?"Bugünkü kuşunu gönderdin":"Bir dala kuş gönder"}</button></div>`;
+const bindBird=()=>{if($("bird"))$("bird").onclick=birdForm;if($("cp"))$("cp").onclick=()=>{pick=false;draft=null;panel()}};
+function birdForm(){let ci=0;show(`<h2>Bir dala kuş gönder</h2><p>Günde bir kuş gönderebilirsin. Adın gizli kalır, dalın sahibi notu okuyunca kuş uçup gider.</p><label for="bn">Notun</label><input id="bn" maxlength="80" placeholder="Kısa bir dilek ya da not"><label>Kuşun rengi</label><div class="sws" id="bsw">${BCOL.map((c,i)=>`<button class="sw" data-i="${i}" style="background:${c[1]}" aria-label="${c[0]}" aria-pressed="${i==0}"></button>`).join("")}</div><div id="be"></div><div class="row"><button id="no">Vazgeç</button><button class="primary" id="go">Dal seç</button></div>`);
+ sheet.querySelectorAll("#bsw .sw").forEach(b=>b.onclick=()=>{ci=+b.dataset.i;sheet.querySelectorAll("#bsw .sw").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.i==ci))});
+ $("no").onclick=close;$("go").onclick=()=>{const n=$("bn").value.trim();if(!n)return $("be").innerHTML='<p class="err">Bir not yaz.</p>';draft={note:n,color:BCOL[ci][1]};pick=true;close();panel()}}
+// stand-in for the real RLS-protected insert: one bird per sender per day
+const fakeBird=m=>new Promise((res,rej)=>setTimeout(()=>{const me_=me();if(!me_||me_.lastBird===st.off||!draft)return rej(new Error("denied"));
+ const b={id:"b"+Date.now(),to:m.id,note:draft.note,color:draft.color,day:st.off};st.birds=st.birds||[];st.birds.push(b);me_.lastBird=st.off;save();res(b)},400));
+async function sendTo(m,el){if(m.mine)return info("Kendi dalın","Kuşu başka bir dalın yaprağına gönder.");
+ if((st.birds||[]).filter(b=>b.to==m.id).length>=4)return info("Bu dal dolu","Bu dalda zaten çok kuş var, başka bir dal seçebilirsin.");
+ try{const b=await fakeBird(m);pick=false;draft=null;fx["bird"+b.id]=1;render()}catch(e){info("Gönderilemedi","Kuş gönderilemedi, lütfen tekrar dene.")}}
+function birdOpen(m,b,g){lastEl=g;if(pick)return;if(!m.mine)return info("Dalda bir kuş","Bir kardeşimize küçük bir mesaj geldi.");
+ show(`<h2>Sana bir kuş geldi</h2><p>${esc(b.note)}</p><div class="meta">Bir kardeşinden, adı gizli</div><div class="row"><button class="primary" id="th">Teşekkürler</button></div>`);
+ $("th").onclick=()=>{st.birds=st.birds.filter(x=>x.id!=b.id);save();close();g.classList.add("leaving");setTimeout(render,900)}}
+function drawBirds(m,bp,L,side){(st.birds||[]).filter(b=>b.to==m.id).forEach((b,i)=>{const pt=bp.getPointAtLength(L*Math.max(.2,.97-i*.09));
+ const g=mk("g",{class:"bird"+(fx["bird"+b.id]?" arrive":""),tabindex:0,role:"button","aria-label":m.mine?"Sana bir kuş geldi, notu oku":"Dalda bir kuş duruyor",transform:`translate(${pt.x} ${pt.y-4}) scale(${side<0?-1:1} 1)`});
+ const w=mk("g",{class:"bsway"},g);
+ mk("ellipse",{cx:0,cy:-5,rx:7,ry:5,fill:b.color},w);mk("circle",{cx:6,cy:-9,r:3.6,fill:b.color},w);mk("path",{d:"M9 -9.5 L13 -8.5 L9 -7.5Z",fill:"#C6A276"},w);mk("path",{d:"M-6 -5 L-14 -2 L-6 -2Z",fill:b.color,opacity:.85},w);mk("path",{d:"M-3 -6 Q0 -11 4 -6 Q0 -3 -3 -6Z",fill:"#fff",opacity:.35},w);mk("circle",{cx:7,cy:-9.8,r:.8,fill:"#303D35"},w);mk("rect",{x:-12,y:-15,width:28,height:21,fill:"transparent"},g);
+ g.onclick=()=>birdOpen(m,b,g);g.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();birdOpen(m,b,g)}}})}
+const scrim=$("scrim"),sheet=$("sheet");let lastEl=null;
+const close=()=>{scrim.classList.remove("open");lastEl&&lastEl.focus&&lastEl.focus()};
+scrim.onclick=e=>{if(e.target===scrim)close()};addEventListener("keydown",e=>{if(e.key=="Escape")close()});
+function show(h){sheet.innerHTML=h;scrim.classList.add("open");const b=sheet.querySelector("button");b&&b.focus()}
+const info=(t,b,meta)=>{show(`<h2>${t}</h2><p>${b}</p>${meta?`<div class="meta">${meta}</div>`:""}<div class="row"><button class="primary" id="x">Kapat</button></div>`);$("x").onclick=close};
+function open(m,k,el){lastEl=el;if(pick)return sendTo(m,el);const l=m.leaves[k];
+ if(!m.mine)return info("Topluluktan bir yaprak","Biri burada ibadetinde ilerliyor. Yolculuğu kendisi ile Allah arasındadır.");
+ if(l.status=="bud")return info("Bekleyen bir gün","Planlı oruç gününde tuttuğunu işaretlediğinde bu yaprak yeşerecek.");
+ if(l.status=="green")return info("Bu yaprak yeşil","Bu gün tamamlandı ve yeşil kalır.",l.note+(l.qada?"<br>Kaza ile telafi edildi: "+l.qada:""));
+ show(`<h2>Bu yaprak yeniden açmayı bekliyor.</h2><p>İlgili Kaza orucunu tamamladığında bunu işaretleyip bu yaprağı yeniden canlandırabilirsin.</p><div class="meta">Özel: ${l.note} (tutulmadı)</div><div class="row"><button id="no">Kapat</button><button class="primary" id="go">Bu Kaza orucunu tuttum</button></div><div class="row"><button id="off2">Bu gün özel günümdü</button></div>`);
+ $("no").onclick=close;$("go").onclick=()=>conf(m,k);$("off2").onclick=()=>confOff(m,k)}
+function planForm(m){const left=2-(m.changes||0);let sel2=[...m.days];
+ show(`<h2>Haftalık hedefi değiştir</h2><p>Haftalık hedefi sadece 2 kez değiştirebilirsin. Kalan hakkın: ${left}.</p>${left>0?`<div class="days" id="pd">${DN.map(([a,v])=>`<button data-v="${v}" aria-pressed="${sel2.includes(v)}">${a}</button>`).join("")}</div><p style="margin-top:12px">Yeni plan yarından itibaren geçerli olur.</p><div id="e"></div>`:""}<div class="row"><button id="no">${left>0?"Vazgeç":"Kapat"}</button>${left>0?'<button class="primary" id="ok">Kaydet</button>':""}</div>`);
+ $("no").onclick=close;
+ if(left>0){sheet.querySelectorAll("#pd button").forEach(b=>b.onclick=()=>{const v=+b.dataset.v;sel2=sel2.includes(v)?sel2.filter(x=>x!=v):[...sel2,v];b.setAttribute("aria-pressed",sel2.includes(v))});
+  $("ok").onclick=async e=>{if(!sel2.length)return $("e").innerHTML='<p class="err">En az bir gün seç.</p>';
+   if(sel2.length==m.days.length&&sel2.every(v=>m.days.includes(v)))return close();
+   e.target.disabled=true;
+   try{await new Promise((res,rej)=>setTimeout(()=>{if(!m.mine||(m.changes||0)>=2)return rej(new Error("denied"));
+    if(m.from==null||m.from<=st.off)m.old=m.days;m.from=st.off+1;m.days=[...sel2];m.changes=(m.changes||0)+1;save();res()},400))}catch(err){$("e").innerHTML='<p class="err">Kaydedilemedi. Planın değişmedi, lütfen tekrar dene.</p>';e.target.disabled=false;return}
+   close();render()}}}
+function confOff(m,k){show(`<h2>Bu gün özel günün müydü?</h2><p>Yaprak kurumuş sayılmaz ve bekleyen güne döner.</p><div id="e"></div><div class="row"><button id="no">Vazgeç</button><button class="primary" id="yes">Evet</button></div>`);
+ $("no").onclick=close;$("yes").onclick=async e=>{e.target.disabled=true;
+  try{await new Promise((res,rej)=>setTimeout(()=>{const l=m.leaves[k];if(!m.mine||l.status!="dried")return rej(new Error("denied"));if(l.date!=null)m.ans[l.date]="off";l.status="bud";l.date=null;l.note=null;save();res()},400))}catch(err){$("e").innerHTML='<p class="err">Kaydedilemedi. Yaprağın değişmedi, lütfen tekrar dene.</p>';e.target.disabled=false;return}
+  fx[m.id+k]="dried";close();render()}}
+function conf(m,k){show(`<h2>Bu telafi orucunu tuttun mu?</h2><p>Yalnızca tuttuysan onayla. Kaydın güncellenecek.</p><div id="e"></div><div class="row"><button id="no">Henüz değil</button><button class="primary" id="yes">Evet, tuttum</button></div>`);
+ $("no").onclick=close;$("yes").onclick=async e=>{e.target.disabled=true;
+  try{await fakeKaza(m,k)}catch(err){$("e").innerHTML='<p class="err">Kaydedilemedi. Yaprağın değişmedi, lütfen tekrar dene.</p>';e.target.disabled=false;return}
+  fx[m.id+k]="dried";if(m.leaves.every(l=>l.status=="green")){fx["p"+m.id]=1;celebrate()}chime();close();render()}}
+$("next").onclick=()=>{st.off++;render()};
+$("gift").onclick=()=>{const m=me();if(!m)return;st.birds=st.birds||[];if(st.birds.filter(b=>b.to==m.id).length>=4)return;const b={id:"b"+Date.now(),to:m.id,note:["Allah kabul etsin","Dualarım seninle","Yoluna devam, ne güzel gidiyorsun"][Math.floor(Math.random()*3)],color:BCOL[Math.floor(Math.random()*BCOL.length)][1],day:st.off};st.birds.push(b);fx["bird"+b.id]=1;save();render()};
+$("addOther").onclick=()=>{if(st.members.length>=MAXB)return;const n=3+Math.floor(rnd()*9),m=mkM(NAMES[st.members.length%10],false,n,[]);m.leaves.forEach(l=>{const r=rnd();l.status=r<.5?"green":r<.65?"dried":"bud"});st.members.push(m);fx["b"+m.id]=1;save();render()};
+$("reset").onclick=()=>{try{localStorage.removeItem("tree-v3")}catch(e){}seed();fx={};save();render()};
+render();
+</script></body></html>
