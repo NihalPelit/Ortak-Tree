@@ -973,6 +973,39 @@
     #verse-card p {
       margin-bottom: 0
     }
+
+    #group-actions {
+      margin-top: 14px
+    }
+
+    #group-select {
+      font: inherit;
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--text)
+    }
+
+    #tree-layout.shared-layout {
+      grid-template-columns: minmax(0, 1fr)
+    }
+
+    .branch-target {
+      cursor: pointer
+    }
+
+    .branch-target:focus {
+      stroke: var(--fresh);
+      stroke-opacity: .5
+    }
+
+    .confirmation-main {
+      max-width: 440px;
+      margin: 12vh auto;
+      padding: 20px
+    }
   </style>
 </head>
 
@@ -1022,6 +1055,7 @@
         <div class="panel" id="panel"></div>
       </div>
     </div>
+    <div class="row" id="shared-footer" hidden></div>
     <section id="verse-card" class="panel" aria-labelledby="verse-title" hidden>
       <h2 id="verse-title">Senin için seçilen ayet</h2>
       <p id="verse-reference"></p>
@@ -1091,6 +1125,8 @@
       }
     }
     const gen = n => {
+      if (/nih[aâ]l$/iu.test(n)) return n + "'in";
+      if (/(?:kemal|cemal|hilal|emel|hayal|ideal|feryal)$/iu.test(n)) return n + "'in";
       const l = n.toLocaleLowerCase("tr"), V = "aıoueiiöü"; let v = "i"; for (let i = l.length - 1; i >= 0; i--)if (V.includes(l[i])) { v = "aı".includes(l[i]) ? "ı" : "ei".includes(l[i]) ? "i" : "ou".includes(l[i]) ? "u" : "ü"; break }
       return n + "'" + (V.includes(l[l.length - 1]) ? "n" : "") + v + "n"
     };
@@ -1106,18 +1142,18 @@
       if (m.last !== previousChecked || previous !== st.off) save()
     }
     // render
-    let treeView = "personal";
+    let treeView = "shared";
     function render() {
       if (!cloud?.ready) return;
       sync();
       $("tree-settings").hidden = treeView !== "settings";
       $("tree-layout").hidden = treeView === "settings";
-      $("tree-layout").classList.toggle("shared-layout", treeView === "shared" && !pick);
-      $("tree-layout").classList.toggle("picking-layout", treeView === "shared" && pick);
+      $("tree-layout").classList.toggle("shared-layout", treeView === "shared");
+      $("tree-layout").classList.toggle("picking-layout", false);
       renderGroupControls();
       if (treeView === "settings") { renderSettings(); return; }
       const personal = treeView === "personal";
-      $("personal-panel").hidden = !personal && !pick;
+      $("personal-panel").hidden = !personal;
       const members = personal ? st.members.filter(m => m.mine) : sharedMembers();
       $("branch-empty").hidden = members.length > 0;
       $("branch-empty").textContent = personal ? "Dalını oluşturduğunda burada görünecek." : "Ağaçta henüz dal yok.";
@@ -1125,20 +1161,33 @@
       svg.style.display = members.length ? "" : "none";
       svg.setAttribute("aria-label", personal ? "Kendi dalın" : "Ortak topluluk ağacı");
       svg.innerHTML = "";
-      if (!members.length) { if (personal || pick) panel(); return; }
-      const nM = members.length, ex = Math.max(0, (nM - 1) * 34 - 364), tt = Math.min(300, 482 - (nM - 1) * 34 - 25); svg.setAttribute("viewBox", personal ? "0 228 400 332" : `0 ${-ex} 400 ${560 + ex}`);
+      if (!members.length) { if (personal) panel(); return; }
+      const highest = personal ? 0 : Math.max(...members.map(m => m.slot));
+      const ex = Math.max(0, highest * 34 - 364), tt = Math.min(300, 457 - highest * 34);
+      svg.setAttribute("viewBox", personal ? "18 340 222 172" : `0 ${-ex} 400 ${560 + ex}`);
       const hr = 18, night = false, P = night ? { t: "#1F2B44", b: "#44546E", h: "#4E6A57", h2: "#5E7A66", sun: "#EDEBDD" } : hr < 8 ? { t: "#B9CFE3", b: "#F6DDC8", h: "#8FAE86", h2: "#A7BE9B", sun: "#F6D79A" } : hr < 17 ? { t: "#B7D8EA", b: "#EAF4EF", h: "#8FAE86", h2: "#A7BE9B", sun: "#FBEFC0" } : { t: "#2B2A4C", b: "#8A5A6B", h: "#4A6B55", h2: "#5B7C64", sun: "#E9A97A" };
       const df = mk("defs"), gr = mk("linearGradient", { id: "sky", x1: 0, y1: 0, x2: 0, y2: 1 }, df); mk("stop", { offset: 0, "stop-color": P.t }, gr); mk("stop", { offset: 1, "stop-color": P.b }, gr);
       mk("rect", { x: 0, y: -ex, width: 400, height: 560 + ex, fill: "url(#sky)" });
       mk("circle", { cx: 330, cy: -ex + 70, r: night ? 15 : 20, fill: P.sun, opacity: .9 });
       for (let i = 0; i < 14; i++)mk("circle", { cx: (i * 53 + 17) % 400, cy: -ex + 10 + (i * 37) % 200, r: .9, fill: "#fff", opacity: .8 });
       [].forEach(([x, y, s, d]) => { const c = mk("g", { class: "cloud", style: `animation-delay:${d}s` });[[0, 0, 34, 12], [-22, 5, 22, 9], [24, 5, 24, 9]].forEach(([dx, dy, rx, ry]) => mk("ellipse", { cx: x + dx * s, cy: y + dy * s, rx: rx * s, ry: ry * s, fill: "#D9C7E0", opacity: .28 }, c)) });
-      mk("path", { d: "M0 520 Q110 498 220 515 T400 508 L400 560 L0 560Z", fill: P.h2 }); mk("path", { d: "M0 538 Q120 516 230 534 T400 528 L400 560 L0 560Z", fill: P.h });
-      mk("path", { d: `M186 528 C194 470 196 ${(528 + tt) / 2} 199 ${tt} L205 ${tt} C206 ${(528 + tt) / 2} 208 470 216 528Z`, fill: "#583C2B", stroke: "#B08A68", "stroke-opacity": .45, "stroke-width": 1.2 });;
-      members.forEach((m, bi) => {
+      if (!personal) {
+        mk("path", { d: "M0 520 Q110 498 220 515 T400 508 L400 560 L0 560Z", fill: P.h2 }); mk("path", { d: "M0 538 Q120 516 230 534 T400 528 L400 560 L0 560Z", fill: P.h });
+        mk("path", { d: `M186 528 C194 470 196 ${(528 + tt) / 2} 199 ${tt} L205 ${tt} C206 ${(528 + tt) / 2} 208 470 216 528Z`, fill: "#583C2B", stroke: "#B08A68", "stroke-opacity": .45, "stroke-width": 1.2 });
+      }
+      members.forEach((m) => {
+        const bi = personal ? 0 : m.slot;
         const side = bi % 2 ? 1 : -1, y = 482 - bi * 34, N = m.leaves.length, len = Math.min(150, 55 + N * 5), dy = len * .42;
         const bp = mk("path", { d: `M200 ${y} C${200 + side * len * .35} ${y - 4} ${200 + side * len * .7} ${y - dy * .4} ${200 + side * len} ${y - dy}`, fill: "none", stroke: "#583C2B", "stroke-width": Math.max(2.6, 4.6 - bi * .08), "stroke-linecap": "round", "data-member": m.id, class: "branch" + (fx["b" + m.id] ? " grow" : "") });
         const L = bp.getTotalLength(); bp.style.setProperty("--len", L);
+        if (!personal && pick && !m.mine) {
+          const target = mk("path", {
+            d: bp.getAttribute("d"), fill: "none", stroke: "transparent", "stroke-width": 30,
+            tabindex: 0, role: "button", "aria-label": m.label + " dalına kuş gönder", class: "branch-target"
+          });
+          target.onclick = () => sendTo(m, target);
+          target.onkeydown = event => { if (["Enter", " "].includes(event.key)) { event.preventDefault(); target.onclick(); } };
+        }
         const sc = N > 14 ? .62 : N > 9 ? .78 : .92;
         m.leaves.forEach((lf, k) => {
           const t = (k + 1) / (N + .4), pt = bp.getPointAtLength(L * Math.min(t, .99)), q = bp.getPointAtLength(Math.min(L, L * t + 2));
@@ -1151,9 +1200,9 @@
           g.onclick = () => treeView === "shared" && m.mine ? showTreeView("personal") : open(m, k, g);
           g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); g.onclick() } };
           if (old) requestAnimationFrame(() => requestAnimationFrame(() => { g.setAttribute("class", "leaf " + lf.status + (m.mine ? " mine" : "") + ((k + bi) % 3 == 0 ? " alt" : "") + " pop"); setTimeout(() => g.classList.remove("pop"), 1500) }))
-        }); if (treeView === "personal" && N && m.leaves.every(l => l.status == "green")) { const e = bp.getPointAtLength(L), pg = mk("g", { transform: `translate(${e.x} ${e.y + 6})`, role: "img", "aria-label": "Bu dalın borcu tamamlandı" }), pi = mk("g", { class: "fruit" + (fx["p" + m.id] ? " born" : "") }, pg); flower(pi, .95) } for (let r = 0; r < Math.min(m.rounds || 0, 5); r++) { const pp = bp.getPointAtLength(L * (.1 + r * .06)); flower(mk("g", { transform: `translate(${pp.x} ${pp.y + 9})` }), .5) } drawBirds(m, bp, L, side);
+        }); if (treeView === "personal" && N && m.leaves.every(l => l.status == "green")) { const e = bp.getPointAtLength(L), pg = mk("g", { transform: `translate(${e.x} ${e.y + 6})`, role: "img", "aria-label": "Bu dalın borcu tamamlandı" }), pi = mk("g", { class: "fruit" + (fx["p" + m.id] ? " born" : "") }, pg); flower(pi, .95) } for (let r = 0; r < Math.min(m.rounds || 0, 5); r++) { const pp = bp.getPointAtLength(L * (.1 + r * .06)); flower(mk("g", { transform: `translate(${pp.x} ${pp.y + 9})` }), .5) } if (!personal) drawBirds(m, bp, L, side);
       });
-      fx = {}; if (personal || pick) panel()
+      fx = {}; if (personal) panel()
     }
     const lbl = x => x == "green" ? "tamamlandı" : x == "dried" ? "yeniden açmayı bekliyor" : "bekleyen gün";
     // panel
@@ -1161,7 +1210,7 @@
     function panel() {
       const p = $("panel"), m = me();
       if (!m) {
-        p.innerHTML = `<h2>Ağaca katıl</h2><p>Bilgilerini gir, ağaçta sana ait bir dal çıksın.</p><label for="nm">Adın (zorunlu)</label><input id="nm" placeholder="Adın" maxlength="24" autocomplete="given-name"><label for="db">Kaç gün kaza orucun var? (en fazla ${MAXN})</label><input id="db" type="number" min="1" max="${MAXN}" placeholder="Örn. 8" inputmode="numeric"><label>Haftada hangi günler oruç tutacaksın?</label><div class="days" id="dd">${DN.map(([a, v]) => `<button data-v="${v}" aria-pressed="${sel.includes(v)}">${a}</button>`).join("")}</div><label>Yaprak rengin</label>${swHTML(selTone)}<div class="row"><button class="primary" id="join">Dalımı oluştur</button></div><div id="je"></div>`;
+        p.innerHTML = `<h2>Dalını oluştur</h2><p>Görünen adını, hedefini ve haftalık planını seç.</p><label for="nm">Adın (zorunlu)</label><input id="nm" placeholder="Adın" maxlength="24" autocomplete="given-name"><label for="db">Kaç gün kaza orucun var? (en fazla ${MAXN})</label><input id="db" type="number" min="1" max="${MAXN}" placeholder="Örn. 8" inputmode="numeric"><label>Haftada hangi günler oruç tutacaksın?</label><div class="days" id="dd">${DN.map(([a, v]) => `<button data-v="${v}" aria-pressed="${sel.includes(v)}">${a}</button>`).join("")}</div><label>Yaprak rengin</label>${swHTML(selTone)}<div class="row"><button class="primary" id="join">Dalımı oluştur</button></div><div id="je"></div>`;
         bindSw(i => { selTone = i; document.querySelectorAll("#sw .sw").forEach(b => b.setAttribute("aria-pressed", +b.dataset.i == i)) }); p.querySelectorAll("#dd button").forEach(b => b.onclick = () => { const v = +b.dataset.v; sel = sel.includes(v) ? sel.filter(x => x != v) : [...sel, v]; b.setAttribute("aria-pressed", sel.includes(v)) });
         $("join").onclick = () => {
           const d = Math.floor(+$("db").value); if (!(d >= 1)) return $("je").innerHTML = '<p class="err">Kaza gün sayı en az 1 olmalı.</p>'; if (d > MAXN) return $("je").innerHTML = '<p class="err">En fazla ' + MAXN + ' gün girebilirsin. Fazlasını sonra Yeniden hedef ekle ile ekleyebilirsin.</p>'; if (!sel.length) return $("je").innerHTML = '<p class="err">En az bir gün seç.</p>';
@@ -1173,6 +1222,11 @@
       if (left == 0) ask = `<div class="ask"><b>Maşallah, kazaların tamamlandı inşallah ${HEART}</b>Dalındaki tüm yapraklar yeşil.</div>`;
       else if (planFor(m, st.off).includes(wd(st.off)) && !m.ans[st.off] && firstBud(m) >= 0) ask = `<div class="ask"><b>Bugünkü orucunu tuttun mu?</b>${fmtL(st.off)}<div class="row"><button class="primary" id="yes">Evet, tuttum</button><button id="no">Henüz değil</button></div><div class="row"><button id="off">Bugün özel günüm</button></div><div id="pe"></div></div>`;
       else { let n = st.off + 1; while (!planFor(m, n).includes(wd(n))) n++; ask = `<div class="ask"><b>${m.ans[st.off] == "off" ? "Bugüne özel yaprak kurumayacak" : m.ans[st.off] == "extra" ? "Ekstra orucun kaydedildi" : planFor(m, st.off).includes(wd(st.off)) && m.ans[st.off] ? "Bugünkü orucun kaydedildi" : "Bugün planlı oruç günün değil"}</b>Sıradaki oruç günün: ${fmtL(n)}${!planFor(m, st.off).includes(wd(st.off)) && !m.ans[st.off] && firstBud(m) >= 0 ? '<div class="row"><button id="extra">Bugün yine de tuttum</button></div><div id="pe"></div>' : ""}</div>` }
+      if (left && !m.ans[st.off] && !ask.includes('id="off"')) {
+        const end = ask.lastIndexOf("</div>");
+        ask = ask.slice(0, end) + '<div class="row"><button id="off" type="button">Bugün özel günüm</button></div>' +
+          (ask.includes('id="pe"') ? "" : '<div id="pe"></div>') + ask.slice(end);
+      }
       const done = m.leaves.length - left;
       const percent = Math.round(100 * done / m.leaves.length);
       const currentAnswer = m.ans[st.off];
@@ -1190,8 +1244,7 @@
   ${canUndo ? '<div class="row"><button type="button" id="undo-today">Bugünkü kaydı geri al</button></div>' : ""}
   <div class="meta">Haftalık planın: ${names}</div>
   <section class="brush-controls"><h3>Yaprak rengin</h3>${swHTML(m.tone, "branch-colors")}</section>
-  ${birdBox()}
-  <div class="row"><button id="more">Yeniden hedef ekle</button></div>`;
+  <div class="row"><button id="plan-edit">Planı ve hedefi değiştir</button><button id="more">Yeniden hedef ekle</button></div>`;
       bindSw(tone => {
         m.tone = tone;
         save();
@@ -1200,7 +1253,7 @@
         }
         svg.querySelectorAll(".leaf.mine").forEach(node => node.style.setProperty("--tone", TONES[tone][1]));
       }, "branch-colors");
-      bindBird();
+      $("plan-edit").onclick = () => planForm(m);
       if (canUndo) $("undo-today").onclick = () => {
         const day = st.off;
         show('<h2>Bugünkü kayıt geri alınsın mı?</h2><div class="row"><button id="no">Vazgeç</button><button id="undo-confirm" class="primary">Geri al</button></div>');
@@ -1216,9 +1269,10 @@
         };
       };
       $("more").onclick = () => moreForm(m);
-      if ($("extra")) $("extra").onclick = async e => { e.target.disabled = true; const k = firstBud(m); try { await fakeExtra(m, k) } catch (err) { $("pe").innerHTML = '<p class="err">Kaydedilemedi. Lütfen tekrar dene.</p>'; e.target.disabled = false; return } fx[m.id + k] = "bud"; if (m.leaves.every(l => l.status == "green")) { fx["p" + m.id] = 1; celebrate() } chime(); render() };
+      if ($("extra")) $("extra").onclick = async e => { ctx(); e.target.disabled = true; const k = firstBud(m); try { await fakeExtra(m, k) } catch (err) { $("pe").innerHTML = '<p class="err">Kaydedilemedi. Lütfen tekrar dene.</p>'; e.target.disabled = false; return } fx[m.id + k] = "bud"; if (m.leaves.every(l => l.status == "green")) { fx["p" + m.id] = 1; celebrate() } chime(); render() };
       if ($("off")) $("off").onclick = async e => { e.target.disabled = true; try { await fakeOff(m, st.off) } catch (err) { $("pe").innerHTML = '<p class="err">Kaydedilemedi. Lütfen tekrar dene.</p>'; e.target.disabled = false; return } render() };
       if ($("yes")) $("yes").onclick = async e => {
+        ctx();
         e.target.disabled = true; const k = firstBud(m);
         try { await fakeFast(m, k) } catch (err) { $("pe").innerHTML = '<p class="err">Kaydedilemedi. Lütfen tekrar dene.</p>'; e.target.disabled = false; return }
         fx[m.id + k] = "bud"; if (m.leaves.every(l => l.status == "green")) { fx["p" + m.id] = 1; celebrate() } chime(); render()
@@ -1241,8 +1295,8 @@
     const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
     const birdIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.6 4.1c-2.4-.2-4.1 1.3-5.1 3.6l-1.1 2.5L4 7.1c.3 3.8 1.8 6.6 4.2 8.3L5 19h4.2l2.2-2.3c4.1.7 7.4-1.9 8-5.6l.4-2.5L23 7l-3.1-.5c-.2-1.1-.7-1.9-1.3-2.4Z"/></svg>';
     function birdBox() {
-      if (pick) return `<div class="ask"><b>Kuşu hangi dala göndereceksin?</b>
- Üyeler listesinden birini seç veya bir yaprağa dokun.<div class="row"><button id="cp">Vazgeç</button></div></div>`;
+      if (pick) return `<div class="ask" role="status"><b>Kuşu hangi dala göndereceksin?</b>
+ Dal numarasını seç veya ağacın üzerindeki dala dokun.<div class="row"><button id="cp">Vazgeç</button></div></div>`;
       const count = group?.birds?.length || 0;
       return `<div class="branch-actions">
   <button id="bird" type="button" class="bird-action" ${group?.sentToday ? "disabled" : ""}>${birdIcon}${group?.sentToday ? "Bugünkü kuşun gönderildi" : "Kuş gönder"}</button>
@@ -1263,9 +1317,9 @@
       };
       if ($("bird-inbox")) $("bird-inbox").onclick = () => {
         const incoming = group?.birds?.[0];
-        if (incoming && me()) birdOpen(me(), incoming, $("bird-inbox"));
+        if (incoming) birdOpen({ mine: true }, incoming, $("bird-inbox"));
       };
-      if ($("cp")) $("cp").onclick = () => { pick = false; draft = null; showTreeView("personal") };
+      if ($("cp")) $("cp").onclick = () => { pick = false; draft = null; showTreeView("shared") };
     }
     function birdForm() {
       let ci = 0; show(`<h2>Bir dala kuş gönder</h2><p>Günde bir kuş gönderebilirsin. Adın gizli kalır, dalın sahibi notu okuyunca kuş uçup gider.</p><label for="bn">Notun</label><input id="bn" maxlength="80" placeholder="Kısa bir dilek ya da not"><label>Kuşun rengi</label><div class="sws" id="bsw">${BCOL.map((c, i) => `<button class="sw" data-i="${i}" style="background:${c[1]}" aria-label="${c[0]}" aria-pressed="${i == 0}"></button>`).join("")}</div><div id="be"></div><div class="row"><button id="no">Vazgeç</button><button class="primary" id="go">Dal seç</button></div>`);
@@ -1277,7 +1331,7 @@
       const message = draft;
       pick = false;
       try {
-        await rpc("agac_kus_gonder", { p_to: m.id, p_note: message.note, p_color: message.color });
+        await rpc("filiz_kus_gonder", { p_group: group.id, p_to: m.id, p_note: message.note, p_color: message.color });
         draft = null;
         await refreshGroup();
         render();
@@ -1320,24 +1374,40 @@
       $("no").onclick = close; $("go").onclick = () => conf(m, k); $("off2").onclick = () => confOff(m, k)
     }
     function planForm(m) {
-      const left = 2 - (m.changes || 0); let sel2 = [...m.days];
-      show(`<h2>Haftalık hedefi değiştir</h2><p>Haftalık hedefi sadece 2 kez değiştirebilirsin. Kalan hakkın: ${left}.</p>${left > 0 ? `<div class="days" id="pd">${DN.map(([a, v]) => `<button data-v="${v}" aria-pressed="${sel2.includes(v)}">${a}</button>`).join("")}</div><p style="margin-top:12px">Yeni plan yarından itibaren geçerli olur.</p><div id="e"></div>` : ""}<div class="row"><button id="no">${left > 0 ? "Vazgeç" : "Kapat"}</button>${left > 0 ? '<button class="primary" id="ok">Kaydet</button>' : ""}</div>`);
+      const selected = new Set(m.days);
+      const recorded = m.leaves.filter(l => l.status !== "bud").length;
+      show(`<h2>Planı ve hedefi değiştir</h2>
+        <label for="new-debt">Toplam hedef gün sayısı</label>
+        <input id="new-debt" type="number" min="${Math.max(1, recorded)}" max="${MAXN}" value="${m.leaves.length}">
+        <p>Tamamlanmış veya telafi bekleyen kayıtlar korunur. Yeni haftalık plan yarın başlar.</p>
+        <div id="pd" class="days">${DN.map(([label, day]) => `<button type="button" data-v="${day}" aria-pressed="${selected.has(day)}">${label}</button>`).join("")}</div>
+        <p id="e" role="status"></p><div class="row"><button id="no">Vazgeç</button><button id="ok" class="primary">Kaydet</button></div>`);
       $("no").onclick = close;
-      if (left > 0) {
-        sheet.querySelectorAll("#pd button").forEach(b => b.onclick = () => { const v = +b.dataset.v; sel2 = sel2.includes(v) ? sel2.filter(x => x != v) : [...sel2, v]; b.setAttribute("aria-pressed", sel2.includes(v)) });
-        $("ok").onclick = async e => {
-          if (!sel2.length) return $("e").innerHTML = '<p class="err">En az bir gün seç.</p>';
-          if (sel2.length == m.days.length && sel2.every(v => m.days.includes(v))) return close();
-          e.target.disabled = true;
-          try {
-            await new Promise((res, rej) => setTimeout(() => {
-              if (m !== me() || !m.mine || (m.changes || 0) >= 2) return rej(new Error("denied"));
-              if (m.from == null || m.from <= st.off) m.old = m.days; m.from = st.off + 1; m.days = [...sel2]; m.changes = (m.changes || 0) + 1; save(); res()
-            }, 400))
-          } catch (err) { $("e").innerHTML = '<p class="err">Kaydedilemedi. Planın değişmedi, lütfen tekrar dene.</p>'; e.target.disabled = false; return }
-          close(); render()
+      sheet.querySelectorAll("#pd button").forEach(button => button.onclick = () => {
+        const day = Number(button.dataset.v);
+        if (selected.has(day)) selected.delete(day); else selected.add(day);
+        button.setAttribute("aria-pressed", selected.has(day));
+      });
+      $("ok").onclick = () => {
+        if (m !== me()) return;
+        const target = Number($("new-debt").value);
+        if (!Number.isInteger(target) || target < Math.max(1, recorded) || target > MAXN || !selected.size) {
+          $("e").textContent = "Geçerli bir hedef sayısı ve en az bir gün seç.";
+          return;
         }
-      }
+        let remove = m.leaves.length - target;
+        for (let i = m.leaves.length - 1; i >= 0 && remove > 0; i--) {
+          if (m.leaves[i].status === "bud") { m.leaves.splice(i, 1); remove--; }
+        }
+        while (m.leaves.length < target) m.leaves.push(leaf());
+        m.debt = target;
+        if (m.days.length !== selected.size || m.days.some(day => !selected.has(day))) {
+          m.old = [...planFor(m, st.off)];
+          m.from = st.off + 1;
+          m.days = [...selected];
+        }
+        save(); close(); render();
+      };
     }
     function confOff(m, k) {
       show(`<h2>Bu gün özel günün müydü?</h2><p>Yaprak kurumuş sayılmaz ve bekleyen güne döner.</p><div id="e"></div><div class="row"><button id="no">Vazgeç</button><button class="primary" id="yes">Evet</button></div>`);
@@ -1351,7 +1421,7 @@
       show(`<h2>Bu telafi orucunu tuttun mu?</h2><p>Yalnızca tuttuysan onayla. Kaydın güncellenecek.</p><div id="e"></div><div class="row"><button id="no">Henüz değil</button><button class="primary" id="yes">Evet, tuttum</button></div>`);
       $("no").onclick = close; $("yes").onclick = async e => {
         e.target.disabled = true;
-        try { await fakeKaza(m, k) } catch (err) { $("e").innerHTML = '<p class="err">Kaydedilemedi. Yaprağın değişmedi, lütfen tekrar dene.</p>'; e.target.disabled = false; return }
+        ctx(); try { await fakeKaza(m, k) } catch (err) { $("e").innerHTML = '<p class="err">Kaydedilemedi. Yaprağın değişmedi, lütfen tekrar dene.</p>'; e.target.disabled = false; return }
         fx[m.id + k] = "dried"; if (m.leaves.every(l => l.status == "green")) { fx["p" + m.id] = 1; celebrate() } chime(); close(); render()
       }
     }
@@ -1364,16 +1434,20 @@
       const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
       return fetch(input, { ...options, signal });
     }
+    const confirmationPage = new URLSearchParams(location.search).get("filiz") === "onay";
+    const confirmationType = new URLSearchParams(location.hash.slice(1)).get("type");
+    const confirmationError = new URLSearchParams(location.hash.slice(1)).get("error_code") ||
+      new URLSearchParams(location.search).get("error_code");
     const authClient = window.supabase?.createClient(
       "https://bunybughhpfequbqfwwx.supabase.co",
       "sb_publishable_ZQVET02k62JnPI71Bi6uiQ_ucneLUkK",
       { global: { fetch: authFetch } }
     );
     const authReturn = new URL(location.origin + location.pathname);
-    if (new URLSearchParams(location.search).has("davet")) {
-      authReturn.searchParams.set("davet", new URLSearchParams(location.search).get("davet"));
-    }
+
     const redirectTo = authReturn.href;
+    const confirmationReturn = new URL(redirectTo);
+    confirmationReturn.searchParams.set("filiz", "onay");
     let recoveryUser = null;
     try { recoveryUser = sessionStorage.getItem("tree-recovery-user"); } catch { }
     function setRecoveryUser(userId) {
@@ -1461,7 +1535,7 @@
             result = await authClient.auth.signInWithPassword({ email, password });
             break;
           case "signup":
-            result = await authClient.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } });
+            result = await authClient.auth.signUp({ email, password, options: { emailRedirectTo: confirmationReturn.href } });
             break;
           case "forgot":
             result = await authClient.auth.resetPasswordForEmail(email, { redirectTo });
@@ -1510,23 +1584,9 @@
 
     let cloud = null;
     let group = null;
-    const inviteKey = "agac-pending-invite";
-    const normalizeCode = value => value.trim().toUpperCase();
-    const validCode = code => /^[0-9A-F]{32}$/.test(code);
-    let urlCode = normalizeCode(new URLSearchParams(location.search).get("davet") || "");
-    if (validCode(urlCode)) {
-      try { localStorage.setItem(inviteKey, urlCode); } catch { }
-    }
-    function pendingInvite() {
-      try { return localStorage.getItem(inviteKey) || urlCode; } catch { return urlCode; }
-    }
-    function clearInvite() {
-      urlCode = "";
-      try { localStorage.removeItem(inviteKey); } catch { }
-      const url = new URL(location.href);
-      url.searchParams.delete("davet");
-      history.replaceState(null, "", url);
-    }
+    let groups = [];
+    let groupRequest = 0;
+    const validCode = code => /^\d{6}$/.test(code);
     const cloudNotice = value => {
       $("cloud-status").textContent = value;
       $("retry-branch").hidden = !cloud?.pending || !!cloud.conflict;
@@ -1536,10 +1596,17 @@
       if (error) throw error;
       return data;
     }
-    async function refreshGroup() {
+    async function refreshGroup(preferred) {
       const current = cloud;
-      const next = await rpc("agac_gorunum");
-      if (cloud !== current) return;
+      const request = ++groupRequest;
+      const list = await rpc("filiz_agac_listesi");
+      if (cloud !== current || request !== groupRequest) return;
+      const nextGroups = Array.isArray(list) ? list : [];
+      const nextId = preferred || group?.id || nextGroups[0]?.id;
+      const selected = nextGroups.find(x => x.id === nextId) || nextGroups[0];
+      const next = selected ? await rpc("filiz_agac_gorunum", { p_group: selected.id }) : null;
+      if (cloud !== current || request !== groupRequest) return;
+      groups = nextGroups;
       group = next;
     }
     function save() {
@@ -1582,114 +1649,98 @@
     }
     function sharedMembers() {
       return (group?.members || []).map(member => ({
-        id: member.id,
-        mine: member.id === cloud?.id,
-        name: member.name,
+        id: member.id, slot: member.slot, mine: member.mine,
+        name: member.mine ? (me()?.name || "Sen") : "",
+        label: member.mine ? (me()?.name || "Sen") : "Dal " + (member.slot + 1),
         tone: Number.isInteger(member.tone) && TONES[member.tone] ? member.tone : 0,
-        leaves: Array.from({ length: member.progress == null ? 0 : 5 }, (_, index) => ({
-          status: index < member.progress ? "green" : "bud"
-        }))
+        leaves: member.mine ? me()?.leaves || [] : (member.leaves || []).map(status => ({ status }))
       }));
     }
     function renderGroupControls() {
       const area = $("group-controls");
       area.hidden = treeView !== "shared";
+      const footer = $("shared-footer");
+      footer.hidden = area.hidden;
       if (area.hidden) return;
+      footer.innerHTML = `${group?.code ? '<button id="group-invite" type="button">Davet et</button>' : ""}
+        <button id="group-refresh" type="button">Yenile</button>`;
       area.innerHTML = `<h2>${group ? esc(group.name) : "Bir ağaca katıl"}</h2>
-    ${group ? `<div class="row">${group.code ? '<button id="group-invite" type="button">Davet et</button>' : ''}
-      <button id="group-refresh" type="button">Yenile</button></div><ul id="group-members"></ul>`
-          : '<div class="row"><button id="group-create" type="button">Ağaç oluştur</button><button id="group-join" type="button">Kodla katıl</button><button id="group-refresh" type="button">Yenile</button></div>'}`;
-      $("group-refresh").onclick = async event => {
-        event.currentTarget.disabled = true;
-        try { await refreshGroup(); render(); }
-        catch { cloudNotice("Ortak ağaç yüklenemedi. Yeniden deneyebilirsin."); $("group-refresh").disabled = false; }
-      };
-      if (!group) {
-        $("group-create").onclick = () => groupForm("create");
-        $("group-join").onclick = () => groupForm("join");
-        return;
-      }
+        ${groups.length > 1 ? '<label for="group-select">Ağaçlarım</label><select id="group-select"></select>' : ""}
+        ${group ? '<ul id="group-members"></ul>' : ""}
+        ${group ? birdBox() : ""}
+        <div class="row" id="group-actions">
+          <button id="group-create" type="button">Ağaç oluştur</button>
+          <button id="group-join" type="button">Kodla katıl</button>
+        </div>`;
+      $("group-refresh").onclick = async () => { try { await refreshGroup(); render(); } catch { cloudNotice("Ortak ağaç yüklenemedi."); } };
+      $("group-create").onclick = () => groupForm("create");
+      $("group-join").onclick = () => groupForm("join");
       if ($("group-invite")) $("group-invite").onclick = showInvite;
+      if ($("group-select")) {
+        for (const entry of groups) {
+          const option = document.createElement("option");
+          option.value = entry.id;
+          option.textContent = entry.name;
+          option.selected = entry.id === group?.id;
+          $("group-select").append(option);
+        }
+        $("group-select").onchange = async event => {
+          const next = event.target.value;
+          pick = false; draft = null;
+          try { await refreshGroup(next); render(); } catch { cloudNotice("Ağaç değiştirilemedi."); render(); }
+        };
+      }
+      if (!group) return;
       for (const member of sharedMembers()) {
-        const line = document.createElement("li");
-        const button = document.createElement("button");
+        const line = document.createElement("li"), button = document.createElement("button");
         button.type = "button";
-        button.textContent = member.name + (member.mine ? " (sen)" : "");
+        button.textContent = member.mine ? member.label + " (sen)" : member.label;
+        button.disabled = pick && member.mine;
         button.onclick = () => {
+          if (pick && !member.mine) { sendTo(member, button); return; }
           svg.querySelectorAll(".branch-selected").forEach(node => node.classList.remove("branch-selected"));
           svg.querySelector('[data-member="' + member.id + '"]')?.classList.add("branch-selected");
-          if (!member.mine && pick) sendTo(member, button);
-          else if (!member.mine) info(esc(member.name), member.leaves.length ? "Bu dalın genel ilerlemesini ağaçta görebilirsin." : "Bu üye ilerleme ayrıntılarını paylaşmıyor veya henüz dal oluşturmadı.");
         };
-        line.append(button);
-        $("group-members").append(line);
+        line.append(button); $("group-members").append(line);
       }
+      bindBird();
     }
     function showInvite() {
-      const url = new URL(location.origin + location.pathname);
-      url.searchParams.set("davet", group.code);
-      show('<h2>Ağaca davet et</h2><label for="invite-url">Davet bağlantısı</label><input id="invite-url" readonly><button id="copy-url" type="button">Bağlantıyı kopyala</button><label for="invite-code">Davet kodu</label><input id="invite-code" readonly><button id="copy-code" type="button">Kodu kopyala</button><p id="group-result" role="status"></p><button id="no" type="button">Kapat</button>');
-      $("invite-url").value = url.href;
+      show('<h2>Ağaca davet et</h2><label for="invite-code">Altı haneli davet kodu</label><input id="invite-code" readonly><div class="row"><button id="copy-code" type="button">Kodu kopyala</button><button id="no" type="button">Kapat</button></div><p id="group-result" role="status"></p>');
       $("invite-code").value = group.code;
       $("no").onclick = close;
-      for (const [button, field] of [["copy-url", "invite-url"], ["copy-code", "invite-code"]]) {
-        $(button).onclick = async () => {
-          try { await navigator.clipboard.writeText($(field).value); $("group-result").textContent = "Kopyalandı."; }
-          catch { $(field).select(); $("group-result").textContent = "Seçilen metni kopyalayabilirsin."; }
-        };
-      }
-    }
-    function groupForm(mode, initialCode = "") {
-      const create = mode === "create";
-      show(`<h2>${create ? "Ağaç oluştur" : "Kodla katıl"}</h2>
-    <form id="group-form"><label for="group-value">${create ? "Ağacın adı" : "Davet kodu"}</label>
-    <input id="group-value" maxlength="${create ? 48 : 32}" required>
-    <p id="group-result" role="status"></p><div class="row"><button id="no" type="button">Vazgeç</button>
-    <button class="primary" type="submit">${create ? "Oluştur" : "Daveti göster"}</button></div></form>`);
-      $("no").onclick = () => { if (initialCode) clearInvite(); close(); };
-      $("group-value").value = initialCode;
-      $("group-form").onsubmit = async event => {
-        event.preventDefault();
-        const button = event.submitter;
-        button.disabled = true;
-        const value = $("group-value").value.trim();
-        try {
-          if (create) {
-            await rpc("agac_olustur", { p_name: value });
-            await refreshGroup();
-            close();
-            showTreeView("shared");
-          } else {
-            const code = normalizeCode(value);
-            const name = validCode(code) ? await rpc("agac_davet_bak", { p_code: code }) : null;
-            if (!name) throw new Error("invite_invalid");
-            confirmInvite(code, name);
-          }
-        } catch (error) {
-          $("group-result").textContent = groupError(error);
-          button.disabled = false;
-        }
+      $("copy-code").onclick = async () => {
+        try { await navigator.clipboard.writeText($("invite-code").value); $("group-result").textContent = "Kod kopyalandı."; }
+        catch { $("invite-code").select(); $("group-result").textContent = "Seçilen kodu kopyalayabilirsin."; }
       };
     }
-    function groupError(error) {
-      return ({ already_member: "Zaten bir ağaca üyesin.", invite_invalid: "Bu davet kodu geçersiz.", tree_full: "Bu ağaç 40 üyeye ulaştı." })[error.message]
-        || "İşlem tamamlanamadı. Bağlantını kontrol edip tekrar dene.";
-    }
-    function confirmInvite(code, name) {
-      show(`<h2>${esc(name)}</h2><p>Bu ağacın üyeleri görünen adını ve paylaşmayı seçtiğin genel ilerlemeyi görebilir.</p>
-    <p id="group-result" role="status"></p><div class="row"><button id="no">Vazgeç</button><button id="join-tree" class="primary">Katıl</button></div>`);
-      $("no").onclick = () => { clearInvite(); close(); };
-      $("join-tree").onclick = async event => {
-        const button = event.currentTarget;
+    function groupForm(mode) {
+      const create = mode === "create";
+      show(`<h2>${create ? "Ağaç oluştur" : "Kodla katıl"}</h2>
+        <form id="group-form"><label for="group-value">${create ? "Ağacın adı" : "Altı haneli davet kodu"}</label>
+        <input id="group-value" maxlength="${create ? 48 : 6}" ${create ? "" : 'inputmode="numeric" pattern="[0-9]{6}"'} required>
+        <p id="group-result" role="status"></p><div class="row"><button id="no" type="button">Vazgeç</button>
+        <button class="primary" type="submit">${create ? "Oluştur" : "Katıl"}</button></div></form>`);
+      $("no").onclick = close;
+      $("group-form").onsubmit = async event => {
+        event.preventDefault();
+        const button = event.submitter, result = $("group-result");
+        const value = $("group-value").value.trim();
+        if (!create && !validCode(value)) { result.textContent = "Altı rakam gir."; return; }
         button.disabled = true;
         try {
-          await rpc("agac_katil", { p_code: code });
-          clearInvite();
-          await refreshGroup();
-          close();
-          showTreeView("shared");
+          let id;
+          if (create) id = await rpc("filiz_agac_olustur", { p_name: value });
+          else {
+            const joined = await rpc("filiz_agaca_katil", { p_code: value });
+            if (joined.error) throw new Error(joined.error);
+            id = joined.id;
+          }
+          await refreshGroup(id);
+          pick = false; draft = null;
+          close(); showTreeView("shared");
         } catch (error) {
-          $("group-result").textContent = groupError(error);
+          result.textContent = ({ invite_invalid: "Davet kodu geçersiz.", invite_limit: "Çok fazla deneme yapıldı. 15 dakika sonra tekrar dene.", tree_full: "Bu ağaç dolu." })[error.message] || "İşlem tamamlanamadı.";
           button.disabled = false;
         }
       };
@@ -1698,9 +1749,8 @@
       const m = me();
       $("tree-settings").innerHTML = `<h2>Ayarlar</h2>
     ${m ? `<label for="profile-name">Görünen ad</label><input id="profile-name" maxlength="24" value="${esc(m.name)}">
-      <label>Yaprak rengi</label>${swHTML(m.tone)}
       <label class="check-line"><input id="share-progress" type="checkbox" ${st.shareProgress !== false ? "checked" : ""}> Ortak ağaçta genel ilerlememi göster</label>
-      <div class="row"><button id="settings-plan" type="button">Haftalık planı değiştir</button></div>` : ""}
+` : ""}
     <label class="check-line"><input id="settings-sound" type="checkbox" ${sndOn ? "checked" : ""}> Ses efektleri</label>
     <div class="row"><button id="settings-save" class="primary" type="button">Ayarları kaydet</button></div>
     <section class="account-data">
@@ -1713,14 +1763,6 @@
     </section>`;
       $("export-account").onclick = exportAccount;
       $("delete-account").onclick = confirmAccountDeletion;
-      let tone = m?.tone;
-      if (m) {
-        bindSw(index => {
-          tone = index;
-          $("sw").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.i === tone));
-        });
-        $("settings-plan").onclick = () => planForm(m);
-      }
       $("settings-save").onclick = () => {
         const name = $("profile-name")?.value.trim();
         if (m && !name) { cloudNotice("Görünen adını yaz."); return; }
@@ -1728,7 +1770,6 @@
         st.sound = sndOn;
         if (m) {
           m.name = name;
-          m.tone = tone;
           st.shareProgress = $("share-progress").checked;
         }
         save();
@@ -1973,11 +2014,9 @@
         accountScreen.hidden = true;
         treeApp.hidden = false;
         cloudNotice("");
-        showTreeView("personal");
+        showTreeView("shared");
         if (migrated) save();
         $("tree-caption").focus();
-        const code = pendingInvite();
-        if (code && !group) groupForm("join", code);
       } catch {
         if (cloud !== current) return;
         cloud = null;
@@ -2000,6 +2039,22 @@
         }
       });
     }
+    async function refreshVisibleData() {
+      const current = cloud;
+      if (!current?.ready || current.refreshing || current.pending || current.inFlight || scrim.classList.contains("open")) return;
+      if (treeView === "settings" || pick || (treeView === "personal" && !me())) return;
+      current.refreshing = true;
+      try {
+        const result = await authClient.from("agac_dallar").select("state, revision").eq("user_id", current.id).maybeSingle();
+        if (cloud !== current || current.pending || current.inFlight) return;
+        const changed = !result.error && result.data?.revision > current.revision;
+        if (changed) { st = result.data.state; current.revision = result.data.revision; }
+        if (treeView === "shared") await refreshGroup();
+        if (cloud === current && !current.pending && !current.inFlight && (changed || treeView === "shared" || dayNumber(todayKey()) - dayNumber(st.anchor) > st.off)) render();
+      } catch { } finally { current.refreshing = false; }
+    }
+    setInterval(() => { if (!document.hidden) refreshVisibleData(); }, 15000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshVisibleData(); });
     $("retry-branch").onclick = () => { if (cloud) flushBranch(cloud); };
 
     function showSignedOut() {
@@ -2007,10 +2062,13 @@
       close();
       sheet.replaceChildren();
       $("panel").replaceChildren();
+      $("group-controls").replaceChildren();
+      $("shared-footer").replaceChildren();
       svg.replaceChildren();
       lastEl = null;
       cloud = null;
       group = null;
+      groups = [];
       pick = false;
       draft = null;
       seed();
@@ -2046,7 +2104,35 @@
     if (!authClient) accountStatus.textContent = "Hesap hizmeti yüklenemedi. Sayfayı yenile ve tekrar dene.";
     if (redirectError) accountStatus.textContent = "E-posta bağlantısı geçersiz veya süresi dolmuş. Yeni bir bağlantı iste.";
 
+    function showConfirmation(success, waiting = false) {
+      accountScreen.hidden = true;
+      treeApp.hidden = true;
+      let page = $("confirmation-page");
+      if (!page) {
+        page = document.createElement("main");
+        page.id = "confirmation-page";
+        page.className = "confirmation-main";
+        document.body.append(page);
+      }
+      page.replaceChildren();
+      const title = document.createElement("h1");
+      title.textContent = waiting ? "E-posta doğrulanıyor…" : success ? "E-posta doğrulandı" : "Doğrulama tamamlanamadı";
+      page.append(title);
+      if (!waiting) {
+        const link = document.createElement("a");
+        link.href = redirectTo;
+        link.textContent = "Filiz’e dön";
+        page.append(link);
+      }
+    }
+    const confirmFlow = confirmationPage || confirmationType === "signup";
+    if (confirmFlow) showConfirmation(false, !confirmationError && !!authClient);
     authClient?.auth.onAuthStateChange((event, session) => {
+      if (confirmFlow) {
+        if (!confirmationError && confirmationType === "signup" && session?.user.email_confirmed_at) showConfirmation(true);
+        else if (event === "INITIAL_SESSION") showConfirmation(false);
+        return;
+      }
       if (event === "SIGNED_OUT") {
         setRecoveryUser(null);
         showSignedOut();
@@ -2250,7 +2336,6 @@
         mk("path", { d: "M0 0 C9 -7 9 -22 0 -32 C-9 -22 -9 -7 0 0Z", fill: "#A77D58", stroke: "#C6A276" }, f);
         setTimeout(() => o.remove(), 3300);
       }
-      let zoomId = null;
 
       // ---------- Ana dekoratör ----------
       function decorate() {
@@ -2280,7 +2365,7 @@
         const mem = per ? (m ? [m] : []) : sharedMembers();
         const greens = per && m ? m.leaves.filter(l => l.status == "green").length : mem.reduce((a, x) => a + (x.leaves || []).filter(l => l.status == "green").length, 0);
         const ratio = per && m ? greens / Math.max(1, m.leaves.length) : Math.min(1, greens / Math.max(1, mem.length * 5));
-        recolor(P, ph, per, greens, ratio);
+        if (!per) recolor(P, ph, per, greens, ratio);
 
         // Yaprak: geniş dokunma alanı + ipucu
         svg.querySelectorAll(".leaf").forEach(g => {
@@ -2311,29 +2396,18 @@
             const x = names[p.dataset.member]; if (!x) return;
             const L = p.getTotalLength(), e = p.getPointAtLength(L), right = e.x > 200;
             const t = mk("text", { x: e.x + (right ? 8 : -8), y: e.y - 4, "text-anchor": right ? "start" : "end", "font-family": "Inter,sans-serif", "font-size": 10, "font-weight": x.mine ? 600 : 400, fill: "#303D35", stroke: "#FFFDF8", "stroke-width": 3, "paint-order": "stroke", "pointer-events": "none" });
-            t.textContent = x.name.length > 12 ? x.name.slice(0, 11) + "…" : x.name;
+            t.textContent = x.mine ? x.name : "Dal " + (x.slot + 1);
           });
           // Ortak hedef cümlesi
-          const total = (group?.members || []).reduce((a, x) => a + (x.progress || 0), 0);
+          const total = (group?.members || []).reduce((a, x) => a + (x.leaves || []).filter(status => status === "green").length, 0);
           const gc = $("group-controls");
           if (group && !$("community")) gc.insertAdjacentHTML("beforeend", `<p id="community">Bu ağaçta ${group.members.length} üye var. Paylaşılan ilerleme göstergesinde ${total} yaprak yeşil.</p>`);
           // Hep birlikte çiçeği
-          if ((group?.members || []).length >= 2 && group.members.every(x => (x.progress || 0) >= 5)) {
+          if ((group?.members || []).length >= 2 && group.members.every(x => x.leaves?.length && x.leaves.every(status => status === "green"))) {
             const g = mk("g", { transform: `translate(202 ${(window.__tt || 300) - 6})` }); mk("title", {}, g).textContent = "Hep birlikte tamamlandı"; flower(g, 1.4);
           }
-          // Üyeye dokununca dala yakınlaş
-          if (!pick) document.querySelectorAll("#group-members button").forEach((b, i) => {
-            const x = mem[i]; if (!x) return; const o = b.onclick;
-            b.onclick = ev => {
-              o.call(b, ev);
-              if (zoomId === x.id) { zoomId = null; render(); return; }
-              const p = svg.querySelector('[data-member="' + x.id + '"]'); if (!p) return;
-              zoomId = x.id; const bb = p.getBBox(), w = bb.width + 90;
-              svg.setAttribute("viewBox", `${bb.x - 45} ${bb.y - 80} ${w} ${w * 1.1}`);
-              svg.querySelectorAll(".bsway").forEach(() => 0);
-            };
-          });
-        } else zoomId = null;
+
+        }
       }
 
       // ---------- Bağlantılar ----------
