@@ -1194,7 +1194,7 @@
         try {
           await new Promise((res, rej) => setTimeout(() => {
             if (m !== me() || !m.mine) return rej(new Error("denied"));
-            if (tot + a > MAXN) { m.archive = m.archive || []; m.archive.push(m.leaves); m.rounds = (m.rounds || 0) + 1; m.leaves = [] }
+            if (done || tot + a > MAXN) { m.archive = m.archive || []; m.archive.push(m.leaves); m.rounds = (m.rounds || 0) + 1; m.leaves = [] }
             for (let i = 0; i < a; i++)m.leaves.push(leaf()); save(); res()
           }, 400))
         } catch (err) { $("e").innerHTML = '<p class="err">Kaydedilemedi. Lütfen tekrar dene.</p>'; e.target.disabled = false; return }
@@ -1277,7 +1277,7 @@
           g.onclick = () => treeView === "shared" && m.mine ? showTreeView("personal") : open(m, k, g);
           g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); g.onclick() } };
           if (old) requestAnimationFrame(() => requestAnimationFrame(() => { g.setAttribute("class", "leaf " + lf.status + (m.mine ? " mine" : "") + ((k + bi) % 3 == 0 ? " alt" : "") + " pop"); setTimeout(() => g.classList.remove("pop"), 1500) }))
-        }); if (treeView === "personal" && N && m.leaves.every(l => l.status == "green")) { const pg = mk("g", { transform: "translate(216 449)", role: "img", "aria-label": "Bu dalın borcu tamamlandı", "pointer-events": "none" }), pi = mk("g", { class: "fruit" + (fx["p" + m.id] ? " born" : "") }, pg); flower(pi, .58) } if (personal) for (let r = 0; r < Math.min(m.rounds || 0, 5); r++) { flower(mk("g", { transform: `translate(216 ${429 - r * 15})`, "pointer-events": "none" }), .36) } if (!personal) drawBirds(m, bp, L, side);
+        }); if (N && m.leaves.every(l => l.status == "green")) { const tip = bp.getPointAtLength(L); const pg = mk("g", { transform: `translate(${tip.x} ${tip.y - 8})`, role: "img", "aria-label": "Bu dalın borcu tamamlandı", "pointer-events": "none" }), pi = mk("g", { class: "fruit" + (fx["p" + m.id] ? " born" : "") }, pg); flower(pi, .58) } if (personal) for (let r = 0; r < Math.min(m.rounds || 0, 5); r++) { flower(mk("g", { transform: `translate(216 ${429 - r * 15})`, "pointer-events": "none" }), .36) } if (!personal) for (let r = 0; r < Math.min(m.rounds || 0, 5); r++) { const rp = bp.getPointAtLength(L * (.3 + r * .1)); flower(mk("g", { transform: `translate(${rp.x} ${rp.y - 9})`, "pointer-events": "none" }), .3) } if (!personal) drawBirds(m, bp, L, side);
       });
       fx = {}; if (personal) panel()
     }
@@ -1487,7 +1487,8 @@
       const recorded = m.leaves.filter(l => l.status !== "bud").length;
       show(`<h2>Planı ve hedefi değiştir</h2>
         <label for="new-debt">Toplam hedef gün sayısı</label>
-        <input id="new-debt" type="number" min="${Math.max(1, recorded)}" max="${MAXN}" value="${m.leaves.length}">
+        <input id="new-debt" type="number" min="${Math.max(1, recorded)}" max="${MAXN}" value="${m.leaves.length}" inputmode="numeric">
+        <p class="meta">Geçerli hedef sayısı: ${Math.max(1, recorded)} – ${MAXN} gün.</p>
         <p>Tamamlanmış veya telafi bekleyen kayıtlar korunur. Yeni haftalık plan yarın başlar.</p>
         <div id="pd" class="days">${DN.map(([label, day]) => `<button type="button" data-v="${day}" aria-pressed="${selected.has(day)}">${label}</button>`).join("")}</div>
         <p id="e" role="status"></p><div class="row"><button id="no">Vazgeç</button><button id="ok" class="primary">Kaydet</button></div>`);
@@ -1500,10 +1501,12 @@
       $("ok").onclick = () => {
         if (m !== me()) return;
         const target = Number($("new-debt").value);
-        if (!Number.isInteger(target) || target < Math.max(1, recorded) || target > MAXN || !selected.size) {
-          $("e").textContent = "Geçerli bir hedef sayısı ve en az bir gün seç.";
+        const lowest = Math.max(1, recorded);
+        if (!Number.isInteger(target) || target < lowest || target > MAXN) {
+          $("e").textContent = `Geçerli bir hedef sayısı gir: ${lowest} ile ${MAXN} arasında tam sayı.`;
           return;
         }
+        if (!selected.size) { $("e").textContent = "En az bir oruç günü seç."; return; }
         let remove = m.leaves.length - target;
         for (let i = m.leaves.length - 1; i >= 0 && remove > 0; i--) {
           if (m.leaves[i].status === "bud") { m.leaves.splice(i, 1); remove--; }
@@ -1552,7 +1555,14 @@
       "sb_publishable_ZQVET02k62JnPI71Bi6uiQ_ucneLUkK",
       { global: { fetch: authFetch } }
     );
-    const authReturn = new URL(location.origin + location.pathname);
+    // Siteyi yayınladığın adresi buraya yaz (ör. "https://siteadi.com/"). Boşsa açık olan adres kullanılır.
+    const SITE_URL = "";
+    let pendingRecovery = confirmationType === "recovery";
+    const authReturn = (() => {
+      try { return new URL(SITE_URL || (location.origin + location.pathname)); } catch { }
+      try { const u = new URL(location.href); u.hash = ""; u.search = ""; return u; } catch { }
+      return new URL("http://localhost:3000/");
+    })();
 
     const redirectTo = authReturn.href;
     const confirmationReturn = new URL(redirectTo);
@@ -1769,6 +1779,7 @@
         name: member.mine ? (me()?.name || "Sen") : "",
         label: member.mine ? (me()?.name || "Sen") : "Anonim dal",
         tone: Number.isInteger(member.tone) && TONES[member.tone] ? member.tone : 0,
+        rounds: member.mine ? (me()?.rounds || 0) : (member.rounds || 0),
         leaves: member.mine ? me()?.leaves || [] : (member.leaves || []).map(status => ({ status }))
       }));
     }
@@ -1817,10 +1828,9 @@
         else {
           button.className = "anonymous-member";
           button.setAttribute("aria-label", pick ? "Bu anonim dala kuş gönder" : "Anonim dalı vurgula");
-          const dot = document.createElement("span");
-          dot.className = "member-dot";
-          dot.style.backgroundColor = TONES[member.tone][1];
-          button.append(dot);
+          button.textContent = "Anonim dal";
+          button.style.width = "auto";
+          button.style.padding = "0 14px";
         }
         button.disabled = pick && member.mine;
         const highlight = () => {
@@ -2271,10 +2281,13 @@
       const title = document.createElement("h1");
       title.textContent = waiting ? "E-posta doğrulanıyor…" : success ? "E-posta doğrulandı" : "Doğrulama tamamlanamadı";
       page.append(title);
+      const note = document.createElement("p");
+      note.textContent = waiting ? "" : success ? "Hesabın başarıyla doğrulandı. Artık Filiz’i kullanabilirsin." : "Bağlantı geçersiz veya süresi dolmuş olabilir. Giriş ekranından yeni bir doğrulama e-postası iste.";
+      page.append(note);
       if (!waiting) {
         const link = document.createElement("a");
         link.href = redirectTo;
-        link.textContent = "Filiz’e dön";
+        link.textContent = success ? "Filiz’e git ve giriş yap" : "Filiz’e dön";
         page.append(link);
       }
     }
@@ -2292,9 +2305,11 @@
         return;
       }
       if (!session) return;
-      if (event === "PASSWORD_RECOVERY") setRecoveryUser(session.user.id);
+      const firstRecovery = pendingRecovery && (event === "SIGNED_IN" || event === "INITIAL_SESSION");
+      if (firstRecovery) pendingRecovery = false;
+      if (event === "PASSWORD_RECOVERY" || firstRecovery) setRecoveryUser(session.user.id);
       if (recoveryUser === session.user.id) {
-        if (event === "PASSWORD_RECOVERY" || event === "INITIAL_SESSION") {
+        if (event === "PASSWORD_RECOVERY" || event === "INITIAL_SESSION" || firstRecovery) {
           treeApp.hidden = true;
           accountScreen.hidden = false;
           showAccount("reset");
@@ -2572,6 +2587,86 @@
         if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey || !cloud?.ready || scrim.classList.contains("open")) return;
         const v = { 1: "view-personal", 2: "view-shared", 3: "view-settings" }[e.key]; if (v) $(v).click();
       });
+    })();
+  </script>
+
+  <script>
+    (() => {
+      const ADMIN_EMAIL = "bookwormzn@gmail.com";
+      const save0 = save, rpc0 = rpc, refresh0 = refreshGroup, settings0 = renderSettings, render0 = render;
+      // Demo modunda veritabanına hiçbir şey yazılmaz / okunmaz
+      save = function () { if (cloud?.demo) return; return save0.apply(this, arguments); };
+      rpc = function () { if (cloud?.demo) return Promise.reject(new Error("demo_mode")); return rpc0.apply(this, arguments); };
+      refreshGroup = function () { if (cloud?.demo) return Promise.resolve(); return refresh0.apply(this, arguments); };
+
+      $("tree-layout").insertAdjacentHTML("beforebegin", '<section id="demo-bar" class="panel" hidden></section>');
+      const bar = $("demo-bar");
+      const act = fn => () => { const m = me(); if (!m || !cloud?.demo) return; fn(m); render(); };
+      function drawBar() {
+        bar.hidden = !cloud?.demo;
+        if (bar.hidden || bar.dataset.ready) return;
+        bar.dataset.ready = 1;
+        bar.innerHTML = '<h2>Demo modu</h2><p>Burada yaptıkların veritabanına yazılmaz. Kuş gönderme ve ağaç oluşturma demoda kapalıdır.</p>' +
+          '<div class="row"><button id="d-green" type="button">Yaprak yeşert</button><button id="d-dry" type="button">Yaprak kurut</button></div>' +
+          '<div class="row"><button id="d-all" type="button">Turu tamamla (çiçek)</button><button id="d-new" type="button">Yeni tur başlat</button></div>' +
+          '<div class="row"><button id="d-reset" type="button">Demoyu sıfırla</button><button id="d-exit" type="button" class="danger">Demodan çık</button></div>';
+        $("d-green").onclick = act(m => {
+          const k = m.leaves.findIndex(l => l.status !== "green"); if (k < 0) return;
+          Object.assign(m.leaves[k], { status: "green", note: "Demo kaydı" }); fx[m.id + k] = "bud";
+          if (m.leaves.every(l => l.status === "green")) { fx["p" + m.id] = 1; celebrate(); }
+        });
+        $("d-dry").onclick = act(m => {
+          const k = firstBud(m); if (k < 0) return;
+          Object.assign(m.leaves[k], { status: "dried", note: "Demo: planlanan gün" }); fx[m.id + k] = "bud";
+        });
+        $("d-all").onclick = act(m => { m.leaves.forEach(l => { l.status = "green"; l.note = l.note || "Demo kaydı"; }); fx["p" + m.id] = 1; celebrate(); });
+        $("d-new").onclick = act(m => {
+          if (!m.leaves.length || !m.leaves.every(l => l.status === "green")) return info("Önce turu tamamla", "Yeni tur, mevcut tüm yapraklar yeşil olunca başlar.");
+          m.archive = m.archive || []; m.archive.push(m.leaves); m.rounds = (m.rounds || 0) + 1;
+          m.leaves = Array.from({ length: 6 }, leaf);
+        });
+        $("d-reset").onclick = startDemo;
+        $("d-exit").onclick = exitDemo;
+      }
+      function startDemo() {
+        if (!cloud?.ready) return;
+        if (!cloud.demo) cloud.backup = { st, group, groups };
+        cloud.demo = true;
+        seed(); selTone = 3;
+        const m = mkM("Demo Admin", true, 8, [1, 3, 5]);
+        ["green", "green", "green", "dried", "bud", "bud", "bud", "bud"].forEach((x, i) => {
+          m.leaves[i].status = x;
+          if (x === "green") m.leaves[i].note = "Demo kaydı";
+          if (x === "dried") m.leaves[i].note = "Demo: planlanan gün";
+        });
+        m.rounds = 2; st.members.push(m);
+        const g = n => Array(n).fill("green"), o = (slot, tone, leaves, rounds = 0) => ({ id: "demo-" + slot, slot, mine: false, tone, leaves, rounds });
+        group = {
+          id: "demo", name: "Demo Ağaç", members: [
+            { id: m.id, slot: 0, mine: true, tone: 3, leaves: [] },
+            o(1, 1, g(6), 1), o(2, 4, [...g(2), "bud", "bud", "bud"]), o(3, 0, ["dried", "green", "bud"]), o(4, 5, ["bud", "bud", "bud", "bud"])
+          ]
+        };
+        groups = [group]; fx = {};
+        showTreeView("shared");
+      }
+      function exitDemo() {
+        const b = cloud?.backup; if (!b) return;
+        st = b.st; group = b.group; groups = b.groups; cloud.demo = false; cloud.backup = null; fx = {};
+        showTreeView("settings");
+        refreshGroup().then(() => render()).catch(() => { });
+      }
+      render = function () { render0.apply(this, arguments); drawBar(); };
+      renderSettings = function () {
+        settings0.apply(this, arguments);
+        authClient?.auth.getSession().then(({ data }) => {
+          const u = data?.session?.user;
+          if (!u || u.email?.toLowerCase() !== ADMIN_EMAIL || !u.email_confirmed_at || treeView !== "settings") return;
+          $("admin-box")?.remove();
+          $("tree-settings").insertAdjacentHTML("beforeend", '<section id="admin-box" class="account-data"><h3>Yönetici · Demo</h3><p>Demo modu örnek dallar ve yapraklarla ağacı veritabanına dokunmadan dener.</p><div class="row"><button id="demo-start" class="primary" type="button">' + (cloud?.demo ? "Demoyu yeniden başlat" : "Demo modunu başlat") + '</button></div></section>');
+          $("demo-start").onclick = startDemo;
+        });
+      };
     })();
   </script>
 </body>
