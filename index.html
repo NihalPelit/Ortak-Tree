@@ -2596,8 +2596,32 @@
       const save0 = save, rpc0 = rpc, refresh0 = refreshGroup, settings0 = renderSettings, render0 = render;
       // Demo modunda veritabanına hiçbir şey yazılmaz / okunmaz
       save = function () { if (cloud?.demo) return; return save0.apply(this, arguments); };
-      rpc = function () { if (cloud?.demo) return Promise.reject(new Error("demo_mode")); return rpc0.apply(this, arguments); };
-      refreshGroup = function () { if (cloud?.demo) return Promise.resolve(); return refresh0.apply(this, arguments); };
+      let seq = 0;
+      const newGroup = name => {
+        const id = "demo-g" + (++seq), mine = me();
+        const ng = {
+          id, name, code: "123456", birds: [], members: [
+            { id: mine.id, slot: 0, mine: true, tone: mine.tone, leaves: [], rounds: mine.rounds || 0 },
+            { id: id + "-a", slot: 1, mine: false, tone: 2, leaves: ["green", "green", "green", "bud", "bud"], rounds: 0 }]
+        };
+        groups.push(ng); return ng;
+      };
+      // Demo RPC'leri: gerçek veritabanı yerine bellekte çalışır
+      const demoRpc = (name, p) => {
+        switch (name) {
+          case "filiz_kus_gonder": if (group?.sentToday) { const e = new Error("dup"); e.code = "23505"; throw e; } return null;
+          case "agac_kus_oku": group.birds = (group.birds || []).filter(b => b.id !== p.p_id); return null;
+          case "filiz_agac_olustur": return newGroup(p.p_name).id;
+          case "filiz_agaca_katil": if (!/^\d{6}$/.test(p.p_code) || p.p_code === "000000") return { error: "invite_invalid" }; return { id: newGroup("Demo ağaç " + p.p_code).id };
+          case "filiz_agactan_ayril": groups = groups.filter(x => x.id !== p.p_group); if (group?.id === p.p_group) group = null; return null;
+          default: throw new Error("demo_mode");
+        }
+      };
+      rpc = function (n, p) { if (cloud?.demo) return Promise.resolve().then(() => demoRpc(n, p)); return rpc0.apply(this, arguments); };
+      refreshGroup = function (preferred) {
+        if (cloud?.demo) { group = groups.find(x => x.id === (preferred || group?.id)) || groups[0] || null; return Promise.resolve(); }
+        return refresh0.apply(this, arguments);
+      };
 
       $("tree-layout").insertAdjacentHTML("beforebegin", '<section id="demo-bar" class="panel" hidden></section>');
       const bar = $("demo-bar");
@@ -2606,8 +2630,9 @@
         bar.hidden = !cloud?.demo;
         if (bar.hidden || bar.dataset.ready) return;
         bar.dataset.ready = 1;
-        bar.innerHTML = '<h2>Demo modu</h2><p>Burada yaptıkların veritabanına yazılmaz. Kuş gönderme ve ağaç oluşturma demoda kapalıdır.</p>' +
-          '<div class="row"><button id="d-green" type="button">Yaprak yeşert</button><button id="d-dry" type="button">Yaprak kurut</button></div>' +
+        bar.innerHTML = '<h2>Demo modu</h2><p>Burada yaptıkların veritabanına yazılmaz. Kuş, ağaç oluşturma/katılma/ayrılma ve gün ilerletme demoda çalışır; kayıtlar yalnızca bellekte tutulur.</p>' +
+          '<div class="row"><button id="d-green" type="button">Yaprak yeşert</button><button id="d-dry" type="button">Yaprak kurut</button><button id="d-day" type="button">Bir gün ilerlet</button></div>' +
+          '<div class="row"><button id="d-bird" type="button">Bana kuş gönder</button><button id="d-bird-reset" type="button">Kuş hakkını sıfırla</button></div>' +
           '<div class="row"><button id="d-all" type="button">Turu tamamla (çiçek)</button><button id="d-new" type="button">Yeni tur başlat</button></div>' +
           '<div class="row"><button id="d-reset" type="button">Demoyu sıfırla</button><button id="d-exit" type="button" class="danger">Demodan çık</button></div>';
         $("d-green").onclick = act(m => {
@@ -2625,6 +2650,14 @@
           m.archive = m.archive || []; m.archive.push(m.leaves); m.rounds = (m.rounds || 0) + 1;
           m.leaves = Array.from({ length: 6 }, leaf);
         });
+        $("d-day").onclick = act(() => { st.anchor = new Date((dayNumber(st.anchor) - 1) * dayMs).toISOString().slice(0, 10); });
+        $("d-bird").onclick = act(m => {
+          if (!group?.members.some(x => x.mine)) return info("Önce bir ağaç seç", "Kuş, bir ortak ağaçtaki dalına gelir.");
+          const id = "b" + Date.now(), c = BCOL[(group.birds || []).length % BCOL.length][1];
+          group.birds = group.birds || []; group.birds.unshift({ id, note: "Demo notu: Allah kabul etsin.", color: c }); fx["bird" + id] = 1;
+          if (treeView !== "shared") showTreeView("shared");
+        });
+        $("d-bird-reset").onclick = () => { if (group) { group.sentToday = false; render(); } };
         $("d-reset").onclick = startDemo;
         $("d-exit").onclick = exitDemo;
       }
@@ -2633,7 +2666,7 @@
         if (!cloud.demo) cloud.backup = { st, group, groups };
         cloud.demo = true;
         seed(); selTone = 3;
-        const m = mkM("Demo Admin", true, 8, [1, 3, 5]);
+        const m = mkM("Demo Admin", true, 8, [0, 1, 2, 3, 4, 5, 6]);
         ["green", "green", "green", "dried", "bud", "bud", "bud", "bud"].forEach((x, i) => {
           m.leaves[i].status = x;
           if (x === "green") m.leaves[i].note = "Demo kaydı";
@@ -2642,7 +2675,7 @@
         m.rounds = 2; st.members.push(m);
         const g = n => Array(n).fill("green"), o = (slot, tone, leaves, rounds = 0) => ({ id: "demo-" + slot, slot, mine: false, tone, leaves, rounds });
         group = {
-          id: "demo", name: "Demo Ağaç", members: [
+          id: "demo", name: "Demo Ağaç", code: "123456", birds: [], members: [
             { id: m.id, slot: 0, mine: true, tone: 3, leaves: [] },
             o(1, 1, g(6), 1), o(2, 4, [...g(2), "bud", "bud", "bud"]), o(3, 0, ["dried", "green", "bud"]), o(4, 5, ["bud", "bud", "bud", "bud"])
           ]
@@ -2663,8 +2696,25 @@
           const u = data?.session?.user;
           if (!u || u.email?.toLowerCase() !== ADMIN_EMAIL || !u.email_confirmed_at || treeView !== "settings") return;
           $("admin-box")?.remove();
-          $("tree-settings").insertAdjacentHTML("beforeend", '<section id="admin-box" class="account-data"><h3>Yönetici · Demo</h3><p>Demo modu örnek dallar ve yapraklarla ağacı veritabanına dokunmadan dener.</p><div class="row"><button id="demo-start" class="primary" type="button">' + (cloud?.demo ? "Demoyu yeniden başlat" : "Demo modunu başlat") + '</button></div></section>');
+          $("tree-settings").insertAdjacentHTML("beforeend", '<section id="admin-box" class="account-data"><h3>Yönetici · Demo</h3><p>Demo modu örnek dallar ve yapraklarla ağacı veritabanına dokunmadan dener.</p><div class="row"><button id="demo-start" class="primary" type="button">' + (cloud?.demo ? "Demoyu yeniden başlat" : "Demo modunu başlat") + '</button></div>' +
+            '<h3>E-posta ekranı testleri</h3><div class="row"><button id="adm-confirm" type="button">Doğrulama sayfasını önizle</button><button id="adm-reset" type="button">Şifre sıfırlama ekranını önizle</button></div>' +
+            '<div class="row"><button id="adm-mail" type="button">Sıfırlama e-postasını kendime gönder</button></div><p id="admin-msg" role="status"></p></section>');
+          const msg = t => { if ($("admin-msg")) $("admin-msg").textContent = t; };
           $("demo-start").onclick = startDemo;
+          $("adm-confirm").onclick = () => showConfirmation(true);
+          $("adm-reset").onclick = () => {
+            treeApp.hidden = true; accountScreen.hidden = false; showAccount("reset");
+            const f = accountFields.querySelector("form"), c = f.cloneNode(true); f.replaceWith(c);
+            c.onsubmit = e => { e.preventDefault(); accountStatus.textContent = "Önizleme: şifre değiştirilmedi."; };
+            const b = document.createElement("button"); b.type = "button"; b.textContent = "Önizlemeden çık";
+            b.onclick = () => { accountScreen.hidden = true; treeApp.hidden = false; };
+            accountNav.replaceChildren(b);
+          };
+          $("adm-mail").onclick = async () => {
+            msg("Gönderiliyor…");
+            const { error } = await authClient.auth.resetPasswordForEmail(u.email, { redirectTo });
+            msg(error ? "Gönderilemedi: " + (error.code || error.message) : "Sıfırlama e-postası gönderildi. Gelen bağlantı şifre ekranını açmalı.");
+          };
         });
       };
     })();
