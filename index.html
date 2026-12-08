@@ -1006,6 +1006,83 @@
       margin: 12vh auto;
       padding: 20px
     }
+
+    #group-controls {
+      margin: 0;
+      min-width: 0;
+    }
+
+    #group-controls .branch-actions,
+    #group-actions {
+      margin-top: 12px;
+    }
+
+    #group-controls .row {
+      flex-wrap: wrap;
+    }
+
+    #group-controls .row button {
+      flex: 1 1 110px;
+    }
+
+    #group-controls .member-dot {
+      width: 13px;
+      height: 13px;
+      margin: auto;
+      display: block;
+      border-radius: 50% 0 50% 50%;
+      transform: rotate(-25deg);
+      border: 1px solid var(--forest);
+    }
+
+    #group-members button.anonymous-member {
+      width: 44px;
+      min-height: 44px;
+      padding: 0;
+    }
+
+    #group-members button.anonymous-member:hover {
+      background: var(--bg);
+    }
+
+    #shared-footer {
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    #shared-footer button {
+      flex: 0 1 190px;
+    }
+
+    @media(min-width:900px) {
+      #tree-layout.shared-layout {
+        grid-template-columns: minmax(0, 1fr) minmax(250px, 330px);
+      }
+    }
+
+    @keyframes flight-wing {
+
+      0%,
+      100% {
+        transform: scaleY(1) rotate(-18deg);
+      }
+
+      50% {
+        transform: scaleY(.35) rotate(16deg);
+      }
+    }
+
+    .flight-wing {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      animation: flight-wing .17s ease-in-out infinite;
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+      .flight-wing {
+        animation: none;
+      }
+    }
   </style>
 </head>
 
@@ -1039,7 +1116,6 @@
     <p id="cloud-status" role="status"></p>
     <div class="row"><button id="retry-branch" type="button" hidden>Bekleyen kaydı tekrar gönder</button></div>
     <section id="tree-settings" class="panel" hidden></section>
-    <section id="group-controls" class="panel" hidden></section>
     <div class="layout" id="tree-layout">
       <div class="treecol">
         <div class="card">
@@ -1051,6 +1127,7 @@
               style="background:var(--fresh)"></i>Tamamlandı</span><span><i style="background:var(--dry)"></i>Yeniden
             açmayı bekliyor</span></div>
       </div>
+      <aside id="group-controls" class="panel" aria-label="Ağaç işlemleri" hidden></aside>
       <div class="side" id="personal-panel">
         <div class="panel" id="panel"></div>
       </div>
@@ -1200,7 +1277,7 @@
           g.onclick = () => treeView === "shared" && m.mine ? showTreeView("personal") : open(m, k, g);
           g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); g.onclick() } };
           if (old) requestAnimationFrame(() => requestAnimationFrame(() => { g.setAttribute("class", "leaf " + lf.status + (m.mine ? " mine" : "") + ((k + bi) % 3 == 0 ? " alt" : "") + " pop"); setTimeout(() => g.classList.remove("pop"), 1500) }))
-        }); if (treeView === "personal" && N && m.leaves.every(l => l.status == "green")) { const e = bp.getPointAtLength(L), pg = mk("g", { transform: `translate(${e.x} ${e.y + 6})`, role: "img", "aria-label": "Bu dalın borcu tamamlandı" }), pi = mk("g", { class: "fruit" + (fx["p" + m.id] ? " born" : "") }, pg); flower(pi, .95) } for (let r = 0; r < Math.min(m.rounds || 0, 5); r++) { const pp = bp.getPointAtLength(L * (.1 + r * .06)); flower(mk("g", { transform: `translate(${pp.x} ${pp.y + 9})` }), .5) } if (!personal) drawBirds(m, bp, L, side);
+        }); if (treeView === "personal" && N && m.leaves.every(l => l.status == "green")) { const pg = mk("g", { transform: "translate(216 449)", role: "img", "aria-label": "Bu dalın borcu tamamlandı", "pointer-events": "none" }), pi = mk("g", { class: "fruit" + (fx["p" + m.id] ? " born" : "") }, pg); flower(pi, .58) } if (personal) for (let r = 0; r < Math.min(m.rounds || 0, 5); r++) { flower(mk("g", { transform: `translate(216 ${429 - r * 15})`, "pointer-events": "none" }), .36) } if (!personal) drawBirds(m, bp, L, side);
       });
       fx = {}; if (personal) panel()
     }
@@ -1296,7 +1373,7 @@
     const birdIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.6 4.1c-2.4-.2-4.1 1.3-5.1 3.6l-1.1 2.5L4 7.1c.3 3.8 1.8 6.6 4.2 8.3L5 19h4.2l2.2-2.3c4.1.7 7.4-1.9 8-5.6l.4-2.5L23 7l-3.1-.5c-.2-1.1-.7-1.9-1.3-2.4Z"/></svg>';
     function birdBox() {
       if (pick) return `<div class="ask" role="status"><b>Kuşu hangi dala göndereceksin?</b>
- Dal numarasını seç veya ağacın üzerindeki dala dokun.<div class="row"><button id="cp">Vazgeç</button></div></div>`;
+ Ağaçtaki bir dala dokun veya aşağıdaki renkli dal işaretlerinden birini seç.<div class="row"><button id="cp">Vazgeç</button></div></div>`;
       const count = group?.birds?.length || 0;
       return `<div class="branch-actions">
   <button id="bird" type="button" class="bird-action" ${group?.sentToday ? "disabled" : ""}>${birdIcon}${group?.sentToday ? "Bugünkü kuşun gönderildi" : "Kuş gönder"}</button>
@@ -1326,19 +1403,51 @@
       sheet.querySelectorAll("#bsw .sw").forEach(b => b.onclick = () => { ci = +b.dataset.i; sheet.querySelectorAll("#bsw .sw").forEach(x => x.setAttribute("aria-pressed", +x.dataset.i == ci)) });
       $("no").onclick = close; $("go").onclick = () => { const n = $("bn").value.trim(); if (!n) return $("be").innerHTML = '<p class="err">Bir not yaz.</p>'; draft = { note: n, color: BCOL[ci][1] }; pick = true; close(); showTreeView("shared") }
     }
+    let birdSending = false;
+    function animateBirdFlight(recipientId, color) {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
+      const branch = Array.from(svg.querySelectorAll("path.branch")).find(node => node.dataset.member === recipientId);
+      if (!branch || svg.hidden) return Promise.resolve();
+      const end = branch.getPointAtLength(branch.getTotalLength() * .92);
+      const box = svg.viewBox.baseVal;
+      const startX = box.x + box.width - 12, startY = Math.min(end.y - 23, box.y + box.height * .65);
+      const x = end.x - startX, y = end.y - 9 - startY;
+      const bird = mk("g", { "pointer-events": "none", "aria-hidden": "true" });
+      const motion = mk("animateMotion", { path: `M${startX} ${startY} c-30 -55 ${x * .65} ${y - 48} ${x} ${y}`, dur: "1.35s", begin: "indefinite", fill: "freeze" }, bird);
+      mk("ellipse", { cx: 0, cy: 0, rx: 8, ry: 5, fill: color }, bird);
+      mk("circle", { cx: -6, cy: -4, r: 4, fill: color }, bird);
+      mk("path", { d: "M-9 -5 L-14 -3 L-9 -2Z", fill: "#d9a96b" }, bird);
+      mk("path", { d: "M3 1 Q-2 -12 -8 -10 Q-8 -2 3 1Z", fill: "#fff5e8", class: "flight-wing" }, bird);
+      mk("circle", { cx: -7, cy: -5, r: .9, fill: "#26342f" }, bird);
+      return new Promise(resolve => {
+        const finish = () => { bird.remove(); resolve(); };
+        motion.addEventListener("endEvent", finish, { once: true });
+        try { motion.beginElement(); setTimeout(finish, 1500); } catch { finish(); }
+      });
+    }
     async function sendTo(m, el) {
-      if (m.mine || !draft || !pick) return;
-      const message = draft;
-      pick = false;
+      if (m.mine || !draft || !pick || birdSending || !group) return;
+      const message = draft, groupId = group.id, current = cloud;
+      birdSending = true;
       try {
-        await rpc("filiz_kus_gonder", { p_group: group.id, p_to: m.id, p_note: message.note, p_color: message.color });
-        draft = null;
-        await refreshGroup();
+        await rpc("filiz_kus_gonder", { p_group: groupId, p_to: m.id, p_note: message.note, p_color: message.color });
+      } catch (error) {
+        if (cloud === current) info("Kuş gönderilemedi", error.code === "23505" ? "Bugün zaten bir kuş gönderdin." : "Bağlantını kontrol edip tekrar dene.");
+        birdSending = false;
+        return;
+      }
+      if (cloud !== current) { birdSending = false; return; }
+      pick = false; draft = null;
+      if (group?.id === groupId) {
+        group.sentToday = true;
+        if (treeView === "shared") {
+          try { await animateBirdFlight(m.id, message.color); } catch { }
+        }
+      }
+      birdSending = false;
+      if (cloud === current) {
         render();
         cloudNotice("Kuş gönderildi.");
-      } catch (error) {
-        pick = true;
-        info("Kuş gönderilemedi", error.code === "23505" ? "Bugün zaten bir kuş gönderdin." : "Bağlantını kontrol edip tekrar dene.");
       }
     }
     function birdOpen(m, b, g) {
@@ -1596,18 +1705,25 @@
       if (error) throw error;
       return data;
     }
+    function selectedTreeKey(current) { return "filiz-agac-secimi:" + current.id; }
     async function refreshGroup(preferred) {
       const current = cloud;
       const request = ++groupRequest;
       const list = await rpc("filiz_agac_listesi");
       if (cloud !== current || request !== groupRequest) return;
       const nextGroups = Array.isArray(list) ? list : [];
-      const nextId = preferred || group?.id || nextGroups[0]?.id;
+      let remembered;
+      try { remembered = localStorage.getItem(selectedTreeKey(current)); } catch { }
+      const nextId = preferred || group?.id || remembered || nextGroups[0]?.id;
       const selected = nextGroups.find(x => x.id === nextId) || nextGroups[0];
       const next = selected ? await rpc("filiz_agac_gorunum", { p_group: selected.id }) : null;
       if (cloud !== current || request !== groupRequest) return;
       groups = nextGroups;
       group = next;
+      try {
+        if (next?.id) localStorage.setItem(selectedTreeKey(current), next.id);
+        else localStorage.removeItem(selectedTreeKey(current));
+      } catch { }
     }
     function save() {
       const current = cloud;
@@ -1651,31 +1767,34 @@
       return (group?.members || []).map(member => ({
         id: member.id, slot: member.slot, mine: member.mine,
         name: member.mine ? (me()?.name || "Sen") : "",
-        label: member.mine ? (me()?.name || "Sen") : "Dal " + (member.slot + 1),
+        label: member.mine ? (me()?.name || "Sen") : "Anonim dal",
         tone: Number.isInteger(member.tone) && TONES[member.tone] ? member.tone : 0,
         leaves: member.mine ? me()?.leaves || [] : (member.leaves || []).map(status => ({ status }))
       }));
     }
     function renderGroupControls() {
       const area = $("group-controls");
+      if (treeView === "shared") $("tree-caption").textContent = group?.name || "Ortak Ağaç";
       area.hidden = treeView !== "shared";
       const footer = $("shared-footer");
       footer.hidden = area.hidden;
       if (area.hidden) return;
       footer.innerHTML = `${group?.code ? '<button id="group-invite" type="button">Davet et</button>' : ""}
         <button id="group-refresh" type="button">Yenile</button>`;
-      area.innerHTML = `<h2>${group ? esc(group.name) : "Bir ağaca katıl"}</h2>
-        ${groups.length > 1 ? '<label for="group-select">Ağaçlarım</label><select id="group-select"></select>' : ""}
-        ${group ? '<ul id="group-members"></ul>' : ""}
+      area.innerHTML = `<h2>${group ? "Ağaç işlemleri" : "Bir ağaca katıl"}</h2>
+        ${groups.length ? '<label for="group-select">Ağaçlarım</label><select id="group-select"></select>' : ""}
+        ${group ? '<ul id="group-members" aria-label="Ağaçtaki dallar"></ul>' : ""}
         ${group ? birdBox() : ""}
         <div class="row" id="group-actions">
           <button id="group-create" type="button">Ağaç oluştur</button>
           <button id="group-join" type="button">Kodla katıl</button>
+          ${group ? '<button id="group-leave" type="button" class="danger">Ağaçtan ayrıl</button>' : ""}
         </div>`;
       $("group-refresh").onclick = async () => { try { await refreshGroup(); render(); } catch { cloudNotice("Ortak ağaç yüklenemedi."); } };
       $("group-create").onclick = () => groupForm("create");
       $("group-join").onclick = () => groupForm("join");
       if ($("group-invite")) $("group-invite").onclick = showInvite;
+      if ($("group-leave")) $("group-leave").onclick = confirmLeaveTree;
       if ($("group-select")) {
         for (const entry of groups) {
           const option = document.createElement("option");
@@ -1694,16 +1813,50 @@
       for (const member of sharedMembers()) {
         const line = document.createElement("li"), button = document.createElement("button");
         button.type = "button";
-        button.textContent = member.mine ? member.label + " (sen)" : member.label;
+        if (member.mine) button.textContent = member.label + " (sen)";
+        else {
+          button.className = "anonymous-member";
+          button.setAttribute("aria-label", pick ? "Bu anonim dala kuş gönder" : "Anonim dalı vurgula");
+          const dot = document.createElement("span");
+          dot.className = "member-dot";
+          dot.style.backgroundColor = TONES[member.tone][1];
+          button.append(dot);
+        }
         button.disabled = pick && member.mine;
-        button.onclick = () => {
-          if (pick && !member.mine) { sendTo(member, button); return; }
+        const highlight = () => {
           svg.querySelectorAll(".branch-selected").forEach(node => node.classList.remove("branch-selected"));
           svg.querySelector('[data-member="' + member.id + '"]')?.classList.add("branch-selected");
+        };
+        button.onfocus = highlight;
+        button.onpointerenter = highlight;
+        button.onclick = () => {
+          if (pick && !member.mine) { sendTo(member, button); return; }
+          highlight();
         };
         line.append(button); $("group-members").append(line);
       }
       bindBird();
+    }
+    function confirmLeaveTree() {
+      if (!group || birdSending) return;
+      const selected = group;
+      show(`<h2>Ağaçtan ayrıl</h2><p>${esc(selected.name)} ağacından ayrılmak istiyor musun? Kişisel dalın ve diğer ağaç üyeliklerin korunur.</p>
+      ${selected.code ? '<p>Başka üye varsa sahiplik bir üyeye geçer. Tek üyeysen ortak ağaç silinir.</p>' : ""}
+      <p id="leave-result" role="status"></p><div class="row"><button id="no" type="button">Vazgeç</button><button id="leave-confirm" type="button" class="danger">Ayrıl</button></div>`);
+      $("no").onclick = close;
+      $("leave-confirm").onclick = async event => {
+        const button = event.currentTarget, result = $("leave-result");
+        button.disabled = true;
+        try { await rpc("filiz_agactan_ayril", { p_group: selected.id }); }
+        catch { result.textContent = "Ağaçtan ayrılınamadı. SQL güncellemesini ve bağlantını kontrol et."; button.disabled = false; return; }
+        pick = false; draft = null;
+        group = null;
+        groups = groups.filter(entry => entry.id !== selected.id);
+        close();
+        try { await refreshGroup(); } catch { }
+        showTreeView("shared");
+        cloudNotice("Ağaçtan ayrıldın. Dalın hesabında duruyor.");
+      };
     }
     function showInvite() {
       show('<h2>Ağaca davet et</h2><label for="invite-code">Altı haneli davet kodu</label><input id="invite-code" readonly><div class="row"><button id="copy-code" type="button">Kodu kopyala</button><button id="no" type="button">Kapat</button></div><p id="group-result" role="status"></p>');
@@ -2042,15 +2195,15 @@
     async function refreshVisibleData() {
       const current = cloud;
       if (!current?.ready || current.refreshing || current.pending || current.inFlight || scrim.classList.contains("open")) return;
-      if (treeView === "settings" || pick || (treeView === "personal" && !me())) return;
+      if (treeView === "settings" || pick || birdSending || (treeView === "personal" && !me())) return;
       current.refreshing = true;
       try {
         const result = await authClient.from("agac_dallar").select("state, revision").eq("user_id", current.id).maybeSingle();
-        if (cloud !== current || current.pending || current.inFlight) return;
+        if (cloud !== current || current.pending || current.inFlight || birdSending) return;
         const changed = !result.error && result.data?.revision > current.revision;
         if (changed) { st = result.data.state; current.revision = result.data.revision; }
         if (treeView === "shared") await refreshGroup();
-        if (cloud === current && !current.pending && !current.inFlight && (changed || treeView === "shared" || dayNumber(todayKey()) - dayNumber(st.anchor) > st.off)) render();
+        if (cloud === current && !current.pending && !current.inFlight && !birdSending && (changed || treeView === "shared" || dayNumber(todayKey()) - dayNumber(st.anchor) > st.off)) render();
       } catch { } finally { current.refreshing = false; }
     }
     setInterval(() => { if (!document.hidden) refreshVisibleData(); }, 15000);
@@ -2393,10 +2546,10 @@
           // Dal ucu isim etiketleri
           const names = Object.fromEntries(mem.map(x => [x.id, x]));
           svg.querySelectorAll("path.branch").forEach(p => {
-            const x = names[p.dataset.member]; if (!x) return;
+            const x = names[p.dataset.member]; if (!x?.mine) return;
             const L = p.getTotalLength(), e = p.getPointAtLength(L), right = e.x > 200;
             const t = mk("text", { x: e.x + (right ? 8 : -8), y: e.y - 4, "text-anchor": right ? "start" : "end", "font-family": "Inter,sans-serif", "font-size": 10, "font-weight": x.mine ? 600 : 400, fill: "#303D35", stroke: "#FFFDF8", "stroke-width": 3, "paint-order": "stroke", "pointer-events": "none" });
-            t.textContent = x.mine ? x.name : "Dal " + (x.slot + 1);
+            t.textContent = x.name;
           });
           // Ortak hedef cümlesi
           const total = (group?.members || []).reduce((a, x) => a + (x.leaves || []).filter(status => status === "green").length, 0);
@@ -2404,7 +2557,7 @@
           if (group && !$("community")) gc.insertAdjacentHTML("beforeend", `<p id="community">Bu ağaçta ${group.members.length} üye var. Paylaşılan ilerleme göstergesinde ${total} yaprak yeşil.</p>`);
           // Hep birlikte çiçeği
           if ((group?.members || []).length >= 2 && group.members.every(x => x.leaves?.length && x.leaves.every(status => status === "green"))) {
-            const g = mk("g", { transform: `translate(202 ${(window.__tt || 300) - 6})` }); mk("title", {}, g).textContent = "Hep birlikte tamamlandı"; flower(g, 1.4);
+            const g = mk("g", { transform: `translate(202 ${(window.__tt || 300) - 6})` }); mk("title", {}, g).textContent = "Hep birlikte tamamlandı"; flower(g, .8);
           }
 
         }
