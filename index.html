@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Ortak Ağacımız</title>
+  <title>Filiz</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:wght@500&display=swap"
     rel="stylesheet">
   <style>
@@ -930,12 +930,55 @@
         margin-top: 8px
       }
     }
+
+    .password-entry {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px
+    }
+
+    .password-entry button {
+      min-height: 46px;
+      padding: 8px 12px;
+      font-size: 13px
+    }
+
+    .account-data {
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border)
+    }
+
+    .account-data h3 {
+      font: 500 17px Lora, Georgia, serif;
+      margin: 0 0 8px
+    }
+
+    .account-data p {
+      overflow-wrap: anywhere
+    }
+
+    #verse-card {
+      max-width: 640px;
+      margin: 16px auto 0
+    }
+
+    #verse-card a {
+      color: var(--forest);
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px
+    }
+
+    #verse-card p {
+      margin-bottom: 0
+    }
   </style>
 </head>
 
 <body>
   <main id="account" class="account-shell">
-    <h1>Ortak Ağacımız</h1>
+    <h1>Filiz</h1>
     <section class="panel" aria-labelledby="account-title">
       <h2 id="account-title" tabindex="-1">Giriş yap</h2>
       <div id="account-fields"></div>
@@ -945,7 +988,7 @@
   </main>
   <main id="tree-app" hidden>
     <div class="account-header">
-      <h1>Ortak Ağacımız <svg viewBox="0 0 24 24" aria-hidden="true"
+      <h1>Filiz <svg viewBox="0 0 24 24" aria-hidden="true"
           style="width:22px;height:22px;display:inline-block;vertical-align:-2px;margin-left:4px;fill:currentColor">
           <path
             d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
@@ -979,6 +1022,11 @@
         <div class="panel" id="panel"></div>
       </div>
     </div>
+    <section id="verse-card" class="panel" aria-labelledby="verse-title" hidden>
+      <h2 id="verse-title">Senin için seçilen ayet</h2>
+      <p id="verse-reference"></p>
+      <a id="verse-source" target="_blank" rel="noopener noreferrer">Diyanet’te oku</a>
+    </section>
   </main>
   <div class="scrim" id="scrim">
     <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
@@ -1354,13 +1402,27 @@
       accountStatus.textContent = "";
       const email = view === "reset" ? "" :
         '<label for="account-email">E-posta</label><input id="account-email" type="email" autocomplete="email" required>';
-      const password = view === "forgot" ? "" :
-        `<label for="account-password">${view === "reset" ? "Yeni şifre" : "Şifre"}</label>
-     <input id="account-password" type="password" autocomplete="${view === "login" ? "current-password" : "new-password"}" required>`;
-      accountFields.innerHTML = `<form class="account-form" autocomplete="off">
+      const confirmPassword = ["signup", "reset"].includes(view);
+      const password = view === "forgot" ? "" : `
+    <label for="account-password">${view === "reset" ? "Yeni şifre" : "Şifre"}</label>
+    <div class="password-entry">
+      <input id="account-password" type="password" autocomplete="${view === "login" ? "current-password" : "new-password"}" required>
+      <button id="toggle-password" type="button" aria-label="Şifreyi göster" aria-controls="account-password${confirmPassword ? " account-password-repeat" : ""}">Göster</button>
+    </div>
+    ${confirmPassword ? '<label for="account-password-repeat">Şifreyi tekrar yaz</label><input id="account-password-repeat" type="password" autocomplete="new-password" required>' : ""}
+  `;
+      accountFields.innerHTML = `<form class="account-form">
     ${email}${password}
     <button class="primary" type="submit">${current.action || current.title}</button>
   </form>`;
+      if ($("toggle-password")) $("toggle-password").onclick = () => {
+        const reveal = $("account-password").type === "password";
+        for (const id of ["account-password", "account-password-repeat"]) {
+          if ($(id)) $(id).type = reveal ? "text" : "password";
+        }
+        $("toggle-password").textContent = reveal ? "Gizle" : "Göster";
+        $("toggle-password").setAttribute("aria-label", reveal ? "Şifreyi gizle" : "Şifreyi göster");
+      };
       accountFields.querySelector("form").addEventListener("submit", event => {
         event.preventDefault();
         submitAccount(view, event.currentTarget);
@@ -1383,6 +1445,11 @@
       }
       const email = $("account-email")?.value.trim();
       const password = $("account-password")?.value;
+      if (["signup", "reset"].includes(view) && password !== $("account-password-repeat").value) {
+        accountStatus.textContent = "Şifreler aynı olmalı.";
+        $("account-password-repeat").focus();
+        return;
+      }
       const submit = form.querySelector('button[type="submit"]');
       submit.disabled = true;
       accountNav.querySelectorAll("button").forEach(button => { button.disabled = true; });
@@ -1635,7 +1702,17 @@
       <label class="check-line"><input id="share-progress" type="checkbox" ${st.shareProgress !== false ? "checked" : ""}> Ortak ağaçta genel ilerlememi göster</label>
       <div class="row"><button id="settings-plan" type="button">Haftalık planı değiştir</button></div>` : ""}
     <label class="check-line"><input id="settings-sound" type="checkbox" ${sndOn ? "checked" : ""}> Ses efektleri</label>
-    <div class="row"><button id="settings-save" class="primary" type="button">Ayarları kaydet</button></div>`;
+    <div class="row"><button id="settings-save" class="primary" type="button">Ayarları kaydet</button></div>
+    <section class="account-data">
+      <h3>Hesabım ve verilerim</h3>
+      <p>Hesap bilgilerini, dalını, oruç kayıtlarını, ayarlarını ve kuş notlarını JSON dosyası olarak indirebilirsin.</p>
+      <div class="row">
+        <button id="export-account" type="button">Verilerimi indir</button>
+        <button id="delete-account" type="button" class="danger">Hesabımı sil</button>
+      </div>
+    </section>`;
+      $("export-account").onclick = exportAccount;
+      $("delete-account").onclick = confirmAccountDeletion;
       let tone = m?.tone;
       if (m) {
         bindSw(index => {
@@ -1658,8 +1735,196 @@
       };
     }
 
+    async function exportAccount(event) {
+      const button = event.currentTarget;
+      const current = cloud;
+      button.disabled = true;
+      try {
+        if (current?.inFlight) await current.inFlight;
+        if (cloud !== current) return;
+        if (current?.pending) {
+          cloudNotice("Kaydedilmemiş değişiklikler var. İndirmeden önce bunları kaydet veya son bulut kaydını yükle.");
+          return;
+        }
+        const data = await rpc("filiz_verilerimi_indir");
+        if (cloud !== current) return;
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "filiz-verilerim-" + todayKey() + ".json";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        cloudNotice("Verilerin JSON olarak indirildi.");
+      } catch {
+        cloudNotice("Verilerin indirilemedi. Bağlantını ve hesap güncellemesinin kurulduğunu kontrol et.");
+      } finally {
+        button.disabled = false;
+      }
+    }
+    function confirmAccountDeletion() {
+      show(`<h2>Hesabını sil</h2>
+    <p>Hesabın, dalın, kayıtların ve kuş notların kalıcı olarak silinir. Ağacın başka üyeleri varsa sahiplik bir üyeye geçer ve davet kodu yenilenir. Tek üyeysen ağaç da silinir.</p>
+    <form id="delete-form">
+      <label for="delete-password">Mevcut şifren</label>
+      <input id="delete-password" type="password" autocomplete="current-password" required>
+      <label class="check-line"><input id="delete-check" type="checkbox" required> Hesabımı kalıcı olarak silmek istiyorum</label>
+      <p id="delete-result" role="status"></p>
+      <div class="row"><button id="no" type="button">Vazgeç</button><button type="submit" class="dfill">Hesabı kalıcı olarak sil</button></div>
+    </form>`);
+      $("no").onclick = close;
+      $("delete-form").onsubmit = async event => {
+        event.preventDefault();
+        if (!$("delete-check").checked) return;
+        const form = event.currentTarget;
+        const button = event.submitter;
+        const current = cloud;
+        const result = $("delete-result");
+        button.disabled = true;
+        try {
+          const { data, error } = await authClient.auth.getUser();
+          if (error) throw error;
+          if (!current || cloud !== current || data.user?.id !== current.id || !data.user.email) throw new Error("session_changed");
+          const renewed = await authClient.auth.signInWithPassword({ email: data.user.email, password: $("delete-password").value });
+          form.reset();
+          if (renewed.error) throw renewed.error;
+          if (cloud !== current || renewed.data.user?.id !== current.id) throw new Error("session_changed");
+          if (current.inFlight) await current.inFlight;
+          if (cloud !== current) throw new Error("session_changed");
+          await rpc("filiz_hesabimi_sil");
+          try { localStorage.removeItem("tree-v3:" + current.id); } catch { }
+          try { await authClient.auth.signOut({ scope: "local" }); } catch { }
+          showSignedOut();
+          accountStatus.textContent = "Hesabın silindi.";
+        } catch (error) {
+          result.textContent = error.code === "invalid_credentials" ? "Şifren hatalı." :
+            "Hesap silme tamamlanamadı. Bağlantını ve hesap güncellemesinin kurulduğunu kontrol et.";
+        } finally {
+          button.disabled = false;
+        }
+      };
+    }
+    const filizVerseChoices = [
+      [2, "Bakara", 110, 110],
+      [2, "Bakara", 128, 128],
+      [2, "Bakara", 155, 155],
+      [2, "Bakara", 168, 168],
+      [2, "Bakara", 183, 184],
+      [2, "Bakara", 186, 186],
+      [2, "Bakara", 201, 201],
+      [2, "Bakara", 233, 233],
+      [2, "Bakara", 264, 264],
+      [2, "Bakara", 267, 267],
+      [2, "Bakara", 268, 268],
+      [2, "Bakara", 275, 275],
+      [2, "Bakara", 286, 286],
+      [3, "Âl-i İmrân", 7, 7],
+      [3, "Âl-i İmrân", 29, 29],
+      [3, "Âl-i İmrân", 31, 31],
+      [3, "Âl-i İmrân", 110, 110],
+      [3, "Âl-i İmrân", 133, 134],
+      [3, "Âl-i İmrân", 145, 145],
+      [3, "Âl-i İmrân", 180, 180],
+      [4, "Nisâ", 10, 10],
+      [4, "Nisâ", 35, 35],
+      [4, "Nisâ", 36, 36],
+      [4, "Nisâ", 42, 42],
+      [4, "Nisâ", 58, 58],
+      [4, "Nisâ", 65, 65],
+      [4, "Nisâ", 69, 69],
+      [4, "Nisâ", 86, 86],
+      [4, "Nisâ", 93, 93],
+      [4, "Nisâ", 135, 135],
+      [4, "Nisâ", 140, 140],
+      [4, "Nisâ", 148, 148],
+      [5, "Mâide", 8, 8],
+      [5, "Mâide", 54, 54],
+      [5, "Mâide", 55, 55],
+      [5, "Mâide", 89, 89],
+      [5, "Mâide", 90, 90],
+      [6, "En’âm", 120, 120],
+      [7, "A’râf", 32, 32],
+      [8, "Enfâl", 2, 2],
+      [8, "Enfâl", 22, 22],
+      [8, "Enfâl", 29, 29],
+      [9, "Tevbe", 18, 18],
+      [9, "Tevbe", 24, 24],
+      [9, "Tevbe", 60, 60],
+      [9, "Tevbe", 67, 67],
+      [9, "Tevbe", 71, 71],
+      [10, "Yûnus", 12, 12],
+      [14, "İbrâhim", 3, 3],
+      [14, "İbrâhim", 34, 34],
+      [16, "Nahl", 90, 90],
+      [16, "Nahl", 99, 100],
+      [17, "İsrâ", 23, 24],
+      [17, "İsrâ", 26, 27],
+      [17, "İsrâ", 36, 36],
+      [17, "İsrâ", 100, 100],
+      [18, "Kehf", 23, 24],
+      [19, "Meryem", 59, 59],
+      [20, "Tâhâ", 124, 124],
+      [21, "Enbiyâ", 22, 22],
+      [21, "Enbiyâ", 47, 47],
+      [23, "Mü’minûn", 1, 5],
+      [24, "Nûr", 22, 22],
+      [24, "Nûr", 27, 28],
+      [24, "Nûr", 30, 31],
+      [24, "Nûr", 36, 37],
+      [24, "Nûr", 58, 58],
+      [25, "Furkân", 27, 28],
+      [25, "Furkân", 68, 68],
+      [28, "Kasas", 77, 77],
+      [29, "Ankebût", 64, 64],
+      [30, "Rûm", 21, 21],
+      [30, "Rûm", 22, 22],
+      [31, "Lokmân", 18, 18],
+      [33, "Ahzâb", 4, 5],
+      [33, "Ahzâb", 21, 21],
+      [33, "Ahzâb", 33, 33],
+      [33, "Ahzâb", 36, 36],
+      [33, "Ahzâb", 70, 71],
+      [35, "Fâtır", 18, 18],
+      [39, "Zümer", 53, 53],
+      [40, "Mü’min", 7, 7],
+      [41, "Fussilet", 34, 35],
+      [42, "Şûrâ", 30, 30],
+      [43, "Zuhruf", 32, 32],
+      [43, "Zuhruf", 36, 36],
+      [47, "Muhammed", 15, 15],
+      [49, "Hucurât", 11, 11],
+      [49, "Hucurât", 12, 12],
+      [53, "Necm", 38, 38],
+      [53, "Necm", 39, 39],
+      [61, "Saff", 2, 3],
+      [64, "Teğâbün", 16, 16],
+      [65, "Talâk", 2, 3],
+      [66, "Tahrîm", 6, 6],
+      [70, "Meâric", 19, 21],
+      [74, "Müddessir", 40, 47],
+      [76, "İnsân", 8, 11],
+      [83, "Mutaffifîn", 1, 3],
+      [104, "Hümeze", 1, 3]
+    ];
+    function showVerseCard(view) {
+      const card = $("verse-card");
+      card.hidden = view !== "personal" || !cloud?.id;
+      if (card.hidden) return;
+      // Keep this list in PDF order so the same account keeps its selection.
+      let hash = 2166136261;
+      for (const char of cloud.id) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+      const [chapter, name, first, last] = filizVerseChoices[(hash >>> 0) % filizVerseChoices.length];
+      $("verse-reference").textContent = name + " · " + (first === last ? first : first + "–" + last);
+      const source = new URL("https://kuran.diyanet.gov.tr/kuran");
+      source.search = new URLSearchParams({ ayet: first, mode: "kuran-meal", sure: chapter });
+      $("verse-source").href = source.href;
+    }
+
     function showTreeView(view) {
       treeView = view;
+      showVerseCard(view);
       const titles = { personal: "Dalım", shared: "Ortak Ağaç", settings: "Ayarlar" };
       Object.keys(titles).forEach(key => $("view-" + key).setAttribute("aria-pressed", key === view));
       $("tree-caption").textContent = titles[view];
