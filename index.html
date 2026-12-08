@@ -1152,7 +1152,7 @@
     const bindSw = (cb, id = "sw") => $(id).querySelectorAll(".sw").forEach(b => b.onclick = () => cb(+b.dataset.i));
     const DN = [["Pzt", 1], ["Sal", 2], ["Çar", 3], ["Per", 4], ["Cum", 5], ["Cmt", 6], ["Paz", 0]], FULL = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
     const dayMs = 86400000;
-    const todayKey = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    const todayKey = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(Date.now() + (window.__demoShift || 0) * 86400000));
     const dayNumber = day => Date.parse(day + "T00:00:00Z") / dayMs;
     const dateOf = n => new Date((dayNumber(st.anchor) + n) * dayMs);
     const fmt = n => dateOf(n).toLocaleDateString("tr", { day: "numeric", month: "long", timeZone: "UTC" });
@@ -1298,8 +1298,8 @@
       let ask = "";
       if (left == 0) ask = `<div class="ask"><b>Maşallah, kazaların tamamlandı inşallah ${HEART}</b>Dalındaki tüm yapraklar yeşil.</div>`;
       else if (planFor(m, st.off).includes(wd(st.off)) && !m.ans[st.off] && firstBud(m) >= 0) ask = `<div class="ask"><b>Bugünkü orucunu tuttun mu?</b>${fmtL(st.off)}<div class="row"><button class="primary" id="yes">Evet, tuttum</button><button id="no">Henüz değil</button></div><div class="row"><button id="off">Bugün özel günüm</button></div><div id="pe"></div></div>`;
-      else { let n = st.off + 1; while (!planFor(m, n).includes(wd(n))) n++; ask = `<div class="ask"><b>${m.ans[st.off] == "off" ? "Bugüne özel yaprak kurumayacak" : m.ans[st.off] == "extra" ? "Ekstra orucun kaydedildi" : planFor(m, st.off).includes(wd(st.off)) && m.ans[st.off] ? "Bugünkü orucun kaydedildi" : "Bugün planlı oruç günün değil"}</b>Sıradaki oruç günün: ${fmtL(n)}${!planFor(m, st.off).includes(wd(st.off)) && !m.ans[st.off] && firstBud(m) >= 0 ? '<div class="row"><button id="extra">Bugün yine de tuttum</button></div><div id="pe"></div>' : ""}</div>` }
-      if (left && !m.ans[st.off] && !ask.includes('id="off"')) {
+      else { let n = st.off + 1; while (!planFor(m, n).includes(wd(n))) n++; ask = `<div class="ask"><b>${m.ans[st.off] == "off" ? "Bugüne özel yaprak kurumayacak" : m.ans[st.off] == "extra" ? "Ekstra orucun kaydedildi" : planFor(m, st.off).includes(wd(st.off)) && m.ans[st.off] ? "Bugünkü orucun kaydedildi" : planFor(m, st.off).includes(wd(st.off)) ? "Boş yaprağın kalmadı" : "Bugün planlı oruç günün değil"}</b>Sıradaki oruç günün: ${fmtL(n)}${firstBud(m) < 0 ? "<br>Boş yaprak kalmadı. Kuru yapraklarını telafi edince tur tamamlanır." : ""}${!planFor(m, st.off).includes(wd(st.off)) && !m.ans[st.off] && firstBud(m) >= 0 ? '<div class="row"><button id="extra">Bugün yine de tuttum</button></div><div id="pe"></div>' : ""}</div>` }
+      if (left && !m.ans[st.off] && !ask.includes('id="off"') && planFor(m, st.off).includes(wd(st.off))) {
         const end = ask.lastIndexOf("</div>");
         ask = ask.slice(0, end) + '<div class="row"><button id="off" type="button">Bugün özel günüm</button></div>' +
           (ask.includes('id="pe"') ? "" : '<div id="pe"></div>') + ask.slice(end);
@@ -1489,7 +1489,7 @@
         <label for="new-debt">Toplam hedef gün sayısı</label>
         <input id="new-debt" type="number" min="${Math.max(1, recorded)}" max="${MAXN}" value="${m.leaves.length}" inputmode="numeric">
         <p class="meta">Geçerli hedef sayısı: ${Math.max(1, recorded)} – ${MAXN} gün.</p>
-        <p>Tamamlanmış veya telafi bekleyen kayıtlar korunur. Yeni haftalık plan yarın başlar.</p>
+        <p>Tamamlanmış veya telafi bekleyen kayıtlar korunur. Yeni plan bugünden itibaren geçerli olur.</p>
         <div id="pd" class="days">${DN.map(([label, day]) => `<button type="button" data-v="${day}" aria-pressed="${selected.has(day)}">${label}</button>`).join("")}</div>
         <p id="e" role="status"></p><div class="row"><button id="no">Vazgeç</button><button id="ok" class="primary">Kaydet</button></div>`);
       $("no").onclick = close;
@@ -1515,7 +1515,7 @@
         m.debt = target;
         if (m.days.length !== selected.size || m.days.some(day => !selected.has(day))) {
           m.old = [...planFor(m, st.off)];
-          m.from = st.off + 1;
+          m.from = st.off;
           m.days = [...selected];
         }
         save(); close(); render();
@@ -2629,15 +2629,17 @@
       const act = fn => () => { const m = me(); if (!m || !cloud?.demo) return; fn(m); render(); };
       function drawBar() {
         bar.hidden = !cloud?.demo;
+        if (!bar.hidden && $("d-date")) $("d-date").textContent = "Demo tarihi: " + fmtL(st.off);
         if (bar.hidden || bar.dataset.ready) return;
         bar.dataset.ready = 1;
-        bar.innerHTML = '<h2>Demo modu</h2><p>Burada yaptıkların veritabanına yazılmaz. Kuş, ağaç oluşturma/katılma/ayrılma ve gün ilerletme demoda çalışır; kayıtlar yalnızca bellekte tutulur.</p>' +
+        bar.innerHTML = '<h2>Demo modu</h2><p id="d-date"></p><p>Burada yaptıkların veritabanına yazılmaz. Kuş, ağaç oluşturma/katılma/ayrılma ve gün ilerletme demoda çalışır; kayıtlar yalnızca bellekte tutulur.</p>' +
           '<div class="row"><button id="d-green" type="button">Yaprak yeşert</button><button id="d-dry" type="button">Yaprak kurut</button><button id="d-day" type="button">Bir gün ilerlet</button></div>' +
           '<div class="row"><button id="d-bird" type="button">Bana kuş gönder</button><button id="d-bird-reset" type="button">Kuş hakkını sıfırla</button></div>' +
           '<div class="row"><button id="d-all" type="button">Turu tamamla (çiçek)</button><button id="d-new" type="button">Yeni tur başlat</button></div>' +
           '<div class="row"><button id="d-member" type="button">Yeni üye ekle</button><button id="d-reset" type="button">Demoyu sıfırla</button><button id="d-exit" type="button" class="danger">Demodan çık</button></div>';
         $("d-green").onclick = act(m => {
-          const k = m.leaves.findIndex(l => l.status !== "green"); if (k < 0) return;
+          const k = firstBud(m);
+          if (k < 0) return info("Boş yaprak kalmadı", "Kuru yaprakları yeşertmek için yaprağa dokunup telafi onayı ver.");
           Object.assign(m.leaves[k], { status: "green", note: "Demo kaydı" }); fx[m.id + k] = "bud";
           if (m.leaves.every(l => l.status === "green")) { fx["p" + m.id] = 1; celebrate(); }
         });
@@ -2651,7 +2653,7 @@
           m.archive = m.archive || []; m.archive.push(m.leaves); m.rounds = (m.rounds || 0) + 1;
           m.leaves = Array.from({ length: 6 }, leaf);
         });
-        $("d-day").onclick = act(() => { st.anchor = new Date((dayNumber(st.anchor) - 1) * dayMs).toISOString().slice(0, 10); });
+        $("d-day").onclick = act(() => { window.__demoShift = (window.__demoShift || 0) + 1; });
         $("d-bird").onclick = act(m => {
           if (!group?.members.some(x => x.mine)) return info("Önce bir ağaç seç", "Kuş, bir ortak ağaçtaki dalına gelir.");
           const id = "b" + Date.now(), c = BCOL[(group.birds || []).length % BCOL.length][1];
@@ -2669,11 +2671,12 @@
         });
         $("d-reset").onclick = startDemo;
         $("d-exit").onclick = exitDemo;
+        $("d-date").textContent = "Demo tarihi: " + fmtL(st.off);
       }
       function startDemo() {
         if (!cloud?.ready) return;
         if (!cloud.demo) cloud.backup = { st, group, groups };
-        cloud.demo = true;
+        cloud.demo = true; window.__demoShift = 0;
         seed(); selTone = 3;
         const m = mkM("Demo Admin", true, 8, [0, 1, 2, 3, 4, 5, 6]);
         ["green", "green", "green", "dried", "bud", "bud", "bud", "bud"].forEach((x, i) => {
@@ -2692,7 +2695,7 @@
       }
       function exitDemo() {
         const b = cloud?.backup; if (!b) return;
-        st = b.st; group = b.group; groups = b.groups; cloud.demo = false; cloud.backup = null; fx = {};
+        window.__demoShift = 0; st = b.st; group = b.group; groups = b.groups; cloud.demo = false; cloud.backup = null; fx = {};
         showTreeView("settings");
         refreshGroup().then(() => render()).catch(() => { });
       }
