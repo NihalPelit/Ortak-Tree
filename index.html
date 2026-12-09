@@ -3022,17 +3022,46 @@
     })();
   </script>
   <script>
-(() => {
-  if (typeof panel === "undefined") return;
-  const panel0 = panel;
-  panel = function () {
-    // Eski kartın kopya id'leri (yes, off, extra, pe) yeni paneldeki düğmeleri gölgelemesin
-    const t = document.getElementById("today");
-    if (t) t.replaceChildren();
-    return panel0.apply(this, arguments);
-  };
-})();
-</script>
+    (() => {
+      if (typeof panel === "undefined") return;
+      const panel0 = panel;
+      panel = function () {
+        // Eski kartın kopya id'leri (yes, off, extra, pe) yeni paneldeki düğmeleri gölgelemesin
+        const t = document.getElementById("today");
+        if (t) t.replaceChildren();
+        return panel0.apply(this, arguments);
+      };
+    })();
+  </script>
+  <!-- FILIZ HEDEF EKI: once Supabase'de SQL'i calistir, sonra bu blogu sayfanin en sonuna, body kapanisindan hemen once yapistir. -->
+  <script>
+    (() => {
+      if (typeof refreshGroup === "undefined" || typeof rpc === "undefined") return;
+      let missing = false; // fonksiyon veritabanında yoksa tekrar tekrar deneme
+      const refresh1 = refreshGroup;
+      refreshGroup = async function () {
+        const current = cloud;
+        await refresh1.apply(this, arguments);
+        if (missing || cloud !== current || !group || cloud?.demo) return;
+        const g = group;
+        try {
+          const rows = await rpc("filiz_agac_dal_ayrintilari", { p_group: g.id });
+          if (cloud !== current || group !== g || !Array.isArray(rows)) return;
+          for (const mem of g.members || []) {
+            if (mem.mine) continue; // kendi dalın zaten kendi kaydından çiziliyor
+            const r = rows.find(x => Number(x.slot) === Number(mem.slot));
+            if (r && Array.isArray(r.leaves) && r.leaves.length) {
+              mem.leaves = r.leaves;
+              mem.rounds = r.rounds || 0;
+            }
+          }
+        } catch (e) {
+          // Hata olursa eski (sunucunun verdiği) görünüm aynen kalır
+          if (/could not find|does not exist|PGRST202|42883/i.test(String(e?.message || "") + String(e?.code || ""))) missing = true;
+        }
+      };
+    })();
+  </script>
 </body>
 
 </html>
