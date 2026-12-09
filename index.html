@@ -2939,6 +2939,88 @@
       render = function () { render1.apply(this, arguments); if (cloud?.ready) { try { extras(); } catch (e) { console.error(e); } } };
     })();
   </script>
+  <!-- FILIZ DUZELTME EKI: tamamini (style ve script dahil) sayfanin en sonuna, body kapanisindan hemen once, sayac ekinden sonra yapistir. -->
+  <style>
+    #tree-caption:focus,
+    #account-title:focus,
+    [tabindex="-1"]:focus {
+      outline: none
+    }
+  
+    #today::before {
+      display: none
+    }
+  
+    @media(max-width:899px) {
+      #today {
+        top: calc(env(safe-area-inset-top, 0px) + 6px);
+        z-index: 20
+      }
+  
+      #today.stuck::before {
+        display: block;
+        content: "";
+        position: absolute;
+        left: -12px;
+        right: -12px;
+        bottom: 100%;
+        height: calc(env(safe-area-inset-top, 0px) + 6px);
+        background: var(--bg);
+        pointer-events: none
+      }
+    }
+  </style>
+  <script>
+    (() => {
+      if (typeof confirmLeaveTree === "undefined") return;
+
+      // Demoda ağaç silme
+      const rpc2 = rpc;
+      rpc = function (n, p) {
+        if (n === "filiz_agac_sil" && cloud?.demo) return Promise.resolve().then(() => { groups = groups.filter(x => x.id !== p.p_group); if (group?.id === p.p_group) group = null; return null; });
+        return rpc2.apply(this, arguments);
+      };
+
+      // Ağaçtan ayrıl + (sahibiysen) ağacı sil seçeneği, gerçek hata mesajıyla
+      confirmLeaveTree = function () {
+        if (!group || birdSending) return;
+        const sel = group, owner = !!sel.code;
+        show(`<h2>Ağaçtan ayrıl</h2><p>${esc(sel.name)} ağacından ayrılmak istiyor musun? Kişisel dalın ve diğer ağaç üyeliklerin korunur.</p>` +
+          (owner ? `<p id="leave-note">Başka üye varsa sahiplik bir üyeye geçer. Tek üyeysen ortak ağaç silinir.</p><label class="check-line"><input id="leave-delete" type="checkbox"> Ağacı tüm üyeler için sil</label>` : "") +
+          `<p id="leave-result" role="status"></p><div class="row"><button id="no" type="button">Vazgeç</button><button id="leave-confirm" type="button" class="danger">Ayrıl</button></div>`);
+        $("no").onclick = close;
+        const del = $("leave-delete");
+        if (del) del.onchange = () => {
+          $("leave-confirm").textContent = del.checked ? "Ağacı sil" : "Ayrıl";
+          $("leave-note").textContent = del.checked ? "Ağaç tüm üyeler için kalıcı olarak silinir. Bu işlem geri alınamaz." : "Başka üye varsa sahiplik bir üyeye geçer. Tek üyeysen ortak ağaç silinir.";
+        };
+        $("leave-confirm").onclick = async ev => {
+          const button = ev.currentTarget, result = $("leave-result"), wipe = !!$("leave-delete")?.checked;
+          button.disabled = true;
+          try { await rpc(wipe ? "filiz_agac_sil" : "filiz_agactan_ayril", { p_group: sel.id }); }
+          catch (e) {
+            result.textContent = (wipe ? "Ağaç silinemedi: " : "Ağaçtan ayrılınamadı: ") + (e?.message || e?.code || "bilinmeyen hata");
+            button.disabled = false; return;
+          }
+          pick = false; draft = null; group = null;
+          groups = groups.filter(x => x.id !== sel.id);
+          close();
+          try { await refreshGroup(); } catch { }
+          showTreeView("shared");
+          cloudNotice(wipe ? "Ağaç silindi." : "Ağaçtan ayrıldın. Dalın hesabında duruyor.");
+        };
+      };
+
+      // Mobilde yapışık kartın üstündeki boşlukta içerik görünmesin
+      const t = $("today");
+      if (t) {
+        let q = 0;
+        const chk = () => { q = 0; const off = parseFloat(getComputedStyle(t).top) || 0; t.classList.toggle("stuck", !t.hidden && t.getBoundingClientRect().top <= off + 1); };
+        addEventListener("scroll", () => { if (!q) q = requestAnimationFrame(chk); }, { passive: true });
+        addEventListener("resize", chk);
+      }
+    })();
+  </script>
 </body>
 
 </html>
