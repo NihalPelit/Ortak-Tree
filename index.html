@@ -3021,6 +3021,18 @@
       }
     })();
   </script>
+  <script>
+(() => {
+  if (typeof panel === "undefined") return;
+  const panel0 = panel;
+  panel = function () {
+    // Eski kartın kopya id'leri (yes, off, extra, pe) yeni paneldeki düğmeleri gölgelemesin
+    const t = document.getElementById("today");
+    if (t) t.replaceChildren();
+    return panel0.apply(this, arguments);
+  };
+})();
+</script>
 </body>
 
 </html>
