@@ -3062,6 +3062,36 @@
       };
     })();
   </script>
+<!-- FILIZ GUNDUZ EKI: tamamini (style ve script dahil) sayfanin en sonuna, body kapanisindan hemen once yapistir. -->
+<style>
+/* Açık gökyüzünde (sabah/gündüz) bekleyen yapraklar koyu çizgiyle görünsün */
+#tree[data-sky="day"] .leaf.bud:not(.mine) .shape,
+#tree[data-sky="dawn"] .leaf.bud:not(.mine) .shape {
+  fill: rgba(63, 107, 82, .10);
+  stroke: #3F6B52;
+  stroke-opacity: .7;
+  stroke-width: 1.1
+}
+</style>
+<script>
+(() => {
+  if (typeof render === "undefined" || typeof svg === "undefined") return;
+  // Diğer eklerdeki saat/palet mantığıyla aynı: gece 21-05, şafak 05-08, gündüz 08-17, akşam 17-21 (koyu temada gündüz = akşam)
+  const sky = () => {
+    const h = +new Intl.DateTimeFormat("en", { timeZone: "Europe/Istanbul", hour: "numeric", hourCycle: "h23" }).format(new Date());
+    let p = h >= 21 || h < 5 ? "night" : h < 8 ? "dawn" : h < 17 ? "day" : "dusk";
+    if (matchMedia("(prefers-color-scheme:dark)").matches && document.documentElement.dataset.theme !== "light" && (p == "day" || p == "dawn")) p = "dusk";
+    return p;
+  };
+  const render2 = render;
+  render = function () {
+    render2.apply(this, arguments);
+    // Kişisel görünümde gökyüzü hep koyu kalıyor; yalnızca ortak ağaçta uygula
+    if (treeView === "shared") svg.dataset.sky = sky(); else svg.removeAttribute("data-sky");
+  };
+})();
+</script>
+
 </body>
 
 </html>
